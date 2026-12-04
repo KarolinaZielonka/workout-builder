@@ -1,18 +1,38 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { Colors } from '@/constants/theme';
+import { FigureProvider } from '@/lib/figure';
 
-SplashScreen.preventAutoHideAsync();
+const theme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: Colors.background,
+    card: Colors.background,
+    text: Colors.text,
+    border: Colors.background,
+    primary: Colors.text,
+  },
+};
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+    <ThemeProvider value={theme}>
+      <FigureProvider>
+        <StatusBar style="light" />
+        <Stack
+          screenOptions={{
+            headerShadowVisible: false,
+            headerTintColor: Colors.text,
+            headerStyle: { backgroundColor: Colors.background },
+            contentStyle: { backgroundColor: Colors.background },
+          }}>
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="workout" options={{ title: '' }} />
+          <Stack.Screen name="exercise/[id]" options={{ title: '' }} />
+        </Stack>
+      </FigureProvider>
     </ThemeProvider>
   );
 }
