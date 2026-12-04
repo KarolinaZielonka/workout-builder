@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -45,7 +46,18 @@ export default function HomeScreen() {
         </Pressable>
 
         <View style={styles.recent}>
-          <Text style={styles.sectionLabel}>Recent</Text>
+          <View style={styles.recentHeader}>
+            <Text style={styles.sectionLabel}>Recent</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open history"
+              hitSlop={12}
+              onPress={() => router.push('/history')}
+              style={({ pressed }) => [styles.historyButton, pressed && styles.pressed]}>
+              <Text style={styles.historyLabel}>History</Text>
+              <Ionicons name="chevron-forward" size={16} color={Colors.text} />
+            </Pressable>
+          </View>
           <View style={styles.card}>
             {recent.length === 0 ? (
               <Text style={styles.empty}>
@@ -53,14 +65,20 @@ export default function HomeScreen() {
               </Text>
             ) : (
               recent.map((workout) => (
-                <View key={workout.id} style={styles.row}>
+                <Pressable
+                  key={workout.id}
+                  accessibilityRole="button"
+                  onPress={() =>
+                    router.push({ pathname: '/summary/[id]', params: { id: workout.id } })
+                  }
+                  style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
                   <Text style={styles.rowName} numberOfLines={1}>
                     {workout.groups.map((group) => GROUP_LABEL[group]).join(' · ')}
                   </Text>
                   <Text style={styles.rowDetail}>
                     {formatDay(workout.finishedAt, now)} · {durationMinutes(workout)} min
                   </Text>
-                </View>
+                </Pressable>
               ))
             )}
           </View>
@@ -131,6 +149,26 @@ const styles = StyleSheet.create({
   },
   recent: {
     gap: Spacing.sm,
+  },
+  recentHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  historyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    minHeight: 36,
+    paddingLeft: Spacing.md,
+    paddingRight: 10,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.cardRaised,
+  },
+  historyLabel: {
+    color: Colors.text,
+    fontSize: 14,
+    fontWeight: '600',
   },
   sectionLabel: {
     color: Colors.textDim,

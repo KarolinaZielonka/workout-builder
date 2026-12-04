@@ -8,6 +8,7 @@ export const Colors = {
   accent: '#F7C6D9',
   accentDim: '#8C5F74',
   onAccent: '#0A0A0A',
+  danger: '#E5484D',
   bodyFill: '#2E2E34',
   bodyBorder: '#45454D',
 } as const;

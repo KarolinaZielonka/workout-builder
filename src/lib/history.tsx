@@ -24,6 +24,7 @@ type HistoryContextValue = {
   workouts: SavedWorkout[];
   add: (workout: SavedWorkout) => void;
   setEffort: (id: string, effort: number) => void;
+  remove: (id: string) => void;
 };
 
 const STORAGE_KEY = 'history:v1';
@@ -68,7 +69,15 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
     persist(next);
   };
 
-  return <HistoryContext value={{ workouts, add, setEffort }}>{children}</HistoryContext>;
+  const remove = (id: string) => {
+    const next = workouts.filter((workout) => workout.id !== id);
+    setWorkouts(next);
+    persist(next);
+  };
+
+  return (
+    <HistoryContext value={{ workouts, add, setEffort, remove }}>{children}</HistoryContext>
+  );
 }
 
 export function useHistory(): HistoryContextValue {

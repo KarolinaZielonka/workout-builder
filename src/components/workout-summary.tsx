@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Slug } from 'react-native-body-highlighter';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -9,12 +10,13 @@ import { PrimaryButton } from '@/components/primary-button';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { getExercise, GROUP_LABEL } from '@/data/exercises';
 import { useFigure } from '@/lib/figure';
-import { durationMinutes, useHistory, type SavedWorkout } from '@/lib/history';
+import { durationMinutes, formatDay, useHistory, type SavedWorkout } from '@/lib/history';
 import { useCountUp } from '@/lib/use-count-up';
 
 type Props = {
   record: SavedWorkout;
   onDone: () => void;
+  animate?: boolean;
 };
 
 const MUSCLE_FADE_MS = 500;
@@ -23,10 +25,11 @@ const ROW_MS = 280;
 const ROW_STAGGER_MS = 70;
 const ROWS_DELAY_MS = 450;
 
-export function WorkoutSummary({ record, onDone }: Props) {
+export function WorkoutSummary({ record, onDone, animate = true }: Props) {
   const insets = useSafeAreaInsets();
   const { figure } = useFigure();
   const { setEffort } = useHistory();
+  const [now] = useState(() => Date.now());
 
   const rows = record.exercises;
   const trained = rows
@@ -42,15 +45,15 @@ export function WorkoutSummary({ record, onDone }: Props) {
   const minutes = durationMinutes(record);
   const setsDone = rows.reduce((total, row) => total + row.setsDone, 0);
   const setsPlanned = rows.reduce((total, row) => total + row.setsPlanned, 0);
-  const shownMinutes = useCountUp(minutes);
-  const shownSets = useCountUp(setsDone);
+  const shownMinutes = useCountUp(minutes, animate);
+  const shownSets = useCountUp(setsDone, animate);
 
   return (
     <ScrollView
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}
       showsVerticalScrollIndicator={false}>
-      <Text style={styles.title}>Workout finished</Text>
-      <Text style={styles.subtitle}>{title}</Text>
+      <Text style={styles.title}>{animate ? 'Workout finished' : title}</Text>
+      <Text style={styles.subtitle}>{animate ? title : formatDay(record.finishedAt, now)}</Text>
 
       <View style={styles.stats}>
         <View style={styles.stat} accessibilityLabel={`${minutes} minutes`}>
@@ -70,7 +73,7 @@ export function WorkoutSummary({ record, onDone }: Props) {
         <View>
           <BodyMap primary={[]} figure={figure} maxScale={0.7} />
           <Animated.View
-            entering={FadeIn.duration(MUSCLE_FADE_MS).delay(MUSCLE_DELAY_MS)}
+            entering={animate ? FadeIn.duration(MUSCLE_FADE_MS).delay(MUSCLE_DELAY_MS) : undefined}
             style={StyleSheet.absoluteFill}>
             <BodyMap primary={primary} secondary={secondary} figure={figure} maxScale={0.7} />
           </Animated.View>
@@ -90,7 +93,11 @@ export function WorkoutSummary({ record, onDone }: Props) {
           return (
             <Animated.View
               key={id}
-              entering={FadeInDown.duration(ROW_MS).delay(ROWS_DELAY_MS + index * ROW_STAGGER_MS)}>
+              entering={
+                animate
+                  ? FadeInDown.duration(ROW_MS).delay(ROWS_DELAY_MS + index * ROW_STAGGER_MS)
+                  : undefined
+              }>
               <View style={[styles.row, skipped && styles.rowSkipped]}>
                 <Text style={styles.rowName}>{name}</Text>
                 <Text style={styles.rowDetail}>

@@ -3,12 +3,12 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 const DURATION_MS = 450;
 
-export function useCountUp(target: number): number {
-  const reduceMotion = useReducedMotion();
+export function useCountUp(target: number, enabled = true): number {
+  const skip = useReducedMotion() || !enabled;
   const [value, setValue] = useState(0);
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (skip) return;
     let frame: number;
     const startedAt = Date.now();
     const tick = () => {
@@ -18,7 +18,7 @@ export function useCountUp(target: number): number {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [target, reduceMotion]);
+  }, [target, skip]);
 
-  return reduceMotion ? target : value;
+  return skip ? target : value;
 }
