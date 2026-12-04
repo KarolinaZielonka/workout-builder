@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Slug } from 'react-native-body-highlighter';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -8,16 +7,13 @@ import { BodyMap } from '@/components/body-map';
 import { EffortRating } from '@/components/effort-rating';
 import { PrimaryButton } from '@/components/primary-button';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import type { Exercise } from '@/data/exercises';
+import { getExercise, GROUP_LABEL } from '@/data/exercises';
 import { useFigure } from '@/lib/figure';
+import { durationMinutes, useHistory, type SavedWorkout } from '@/lib/history';
 import { useCountUp } from '@/lib/use-count-up';
-import { startingWeight, useWeights } from '@/lib/weights';
 
 type Props = {
-  title: string;
-  workout: Exercise[];
-  doneSets: Record<string, boolean[]>;
-  durationMs: number;
+  record: SavedWorkout;
   onDone: () => void;
 };
 
@@ -27,30 +23,25 @@ const ROW_MS = 280;
 const ROW_STAGGER_MS = 70;
 const ROWS_DELAY_MS = 450;
 
-export function WorkoutSummary({ title, workout, doneSets, durationMs, onDone }: Props) {
+export function WorkoutSummary({ record, onDone }: Props) {
   const insets = useSafeAreaInsets();
   const { figure } = useFigure();
-  const { saved } = useWeights();
-  const [effort, setEffort] = useState<number>();
+  const { setEffort } = useHistory();
 
-  const rows = workout.map((exercise) => {
-    const sets = doneSets[exercise.id] ?? [];
-    return {
-      exercise,
-      planned: sets.length,
-      done: sets.filter(Boolean).length,
-      kg: saved[exercise.id] ?? startingWeight(exercise),
-    };
-  });
-  const trained = rows.filter((row) => row.done > 0).map((row) => row.exercise);
+  const rows = record.exercises;
+  const trained = rows
+    .filter((row) => row.setsDone > 0)
+    .map((row) => getExercise(row.id))
+    .filter((exercise) => exercise !== undefined);
   const primary = [...new Set(trained.flatMap((exercise) => exercise.primary))];
   const secondary = [...new Set(trained.flatMap((exercise) => exercise.secondary))].filter(
     (slug: Slug) => !primary.includes(slug),
   );
 
-  const minutes = Math.max(1, Math.round(durationMs / 60000));
-  const setsDone = rows.reduce((total, row) => total + row.done, 0);
-  const setsPlanned = rows.reduce((total, row) => total + row.planned, 0);
+  const title = record.groups.map((group) => GROUP_LABEL[group]).join(' · ');
+  const minutes = durationMinutes(record);
+  const setsDone = rows.reduce((total, row) => total + row.setsDone, 0);
+  const setsPlanned = rows.reduce((total, row) => total + row.setsPlanned, 0);
   const shownMinutes = useCountUp(minutes);
   const shownSets = useCountUp(setsDone);
 
@@ -87,18 +78,21 @@ export function WorkoutSummary({ title, workout, doneSets, durationMs, onDone }:
       </View>
 
       <View style={styles.card}>
-        <EffortRating value={effort} onChange={setEffort} />
+        <EffortRating
+          value={record.effort}
+          onChange={(effort) => setEffort(record.id, effort)}
+        />
       </View>
 
       <View style={styles.card}>
-        {rows.map(({ exercise, planned, done, kg }, index) => {
+        {rows.map(({ id, name, setsPlanned: planned, setsDone: done, kg }, index) => {
           const skipped = done === 0;
           return (
             <Animated.View
-              key={exercise.id}
+              key={id}
               entering={FadeInDown.duration(ROW_MS).delay(ROWS_DELAY_MS + index * ROW_STAGGER_MS)}>
               <View style={[styles.row, skipped && styles.rowSkipped]}>
-                <Text style={styles.rowName}>{exercise.name}</Text>
+                <Text style={styles.rowName}>{name}</Text>
                 <Text style={styles.rowDetail}>
                   {skipped
                     ? 'Skipped'

@@ -3,173 +3,70 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BodyMap } from '@/components/body-map';
-import { PrimaryButton } from '@/components/primary-button';
-import { Stepper } from '@/components/stepper';
+import { GlowBackground } from '@/components/glow-background';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import {
-  ALL_EQUIPMENT,
-  EQUIPMENT_OPTIONS,
-  GROUPS,
-  groupForSlug,
-  type GroupId,
-  type SelectableEquipment,
-} from '@/data/exercises';
-import { useFigure } from '@/lib/figure';
-import { DEFAULT_EXERCISES, MAX_EXERCISES, MIN_EXERCISES } from '@/lib/generator';
+import { GROUP_LABEL } from '@/data/exercises';
+import { durationMinutes, formatDay, useHistory } from '@/lib/history';
 
-const MAX_GROUPS = 3;
+const RECENT_COUNT = 3;
 
-const EXERCISE_UNIT = { one: 'exercise', other: 'exercises' };
-
-export default function BuildScreen() {
+export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { figure, setFigure } = useFigure();
-  const [selected, setSelected] = useState<GroupId[]>([]);
-  const [equipment, setEquipment] = useState<SelectableEquipment[]>(ALL_EQUIPMENT);
-  const [count, setCount] = useState(DEFAULT_EXERCISES);
-
-  const toggle = (group: GroupId | undefined) => {
-    if (!group) return;
-    setSelected((current) => {
-      if (current.includes(group)) return current.filter((id) => id !== group);
-      if (current.length >= MAX_GROUPS) return current;
-      return [...current, group];
-    });
-  };
-
-  const hasAllEquipment = equipment.length === ALL_EQUIPMENT.length;
-  const toggleEquipment = (id: SelectableEquipment) =>
-    setEquipment((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    );
-
-  const highlighted = GROUPS.filter((group) => selected.includes(group.id)).flatMap(
-    (group) => group.slugs,
-  );
-  const atLimit = selected.length >= MAX_GROUPS;
+  const { workouts } = useHistory();
+  const [now] = useState(() => Date.now());
+  const recent = workouts.slice(0, RECENT_COUNT);
 
   return (
     <View style={styles.screen}>
+      <GlowBackground />
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.lg }]}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + Spacing.xl, paddingBottom: insets.bottom + Spacing.lg },
+        ]}
         showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Build a workout</Text>
-        <Text style={styles.subtitle}>
-          {atLimit ? 'Three areas selected. Remove one to change.' : 'Tap up to three areas to train.'}
+        <Text style={styles.headline} accessibilityRole="header">
+          Let’s{'\n'}move.
         </Text>
 
-        <View style={styles.card}>
-          <BodyMap
-            primary={highlighted}
-            figure={figure}
-            onPress={(slug) => toggle(groupForSlug(slug))}
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Switch body figure"
-            hitSlop={8}
-            onPress={() => setFigure(figure === 'female' ? 'male' : 'female')}
-            style={({ pressed }) => [styles.figureSwitch, pressed && styles.pressed]}>
-            <Text style={styles.figureSwitchLabel}>⇄</Text>
-          </Pressable>
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Build a workout"
+          onPress={() => router.push('/build')}
+          style={({ pressed }) => [styles.build, pressed && styles.pressed]}>
+          <View style={styles.buildText}>
+            <Text style={styles.buildTitle}>Build a workout</Text>
+            <Text style={styles.buildHint}>Pick body areas and equipment</Text>
+          </View>
+          <View style={styles.buildCircle}>
+            <Text style={styles.buildArrow}>→</Text>
+          </View>
+        </Pressable>
 
-        <View style={styles.chips}>
-          {GROUPS.map((group) => {
-            const isSelected = selected.includes(group.id);
-            const isDisabled = atLimit && !isSelected;
-            return (
-              <Pressable
-                key={group.id}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: isSelected, disabled: isDisabled }}
-                disabled={isDisabled}
-                onPress={() => toggle(group.id)}
-                style={[
-                  styles.chip,
-                  isSelected && styles.chipSelected,
-                  isDisabled && styles.chipDisabled,
-                ]}>
-                <Text style={[styles.chipLabel, isSelected && styles.chipLabelSelected]}>
-                  {group.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+        <View style={styles.recent}>
+          <Text style={styles.sectionLabel}>Recent</Text>
+          <View style={styles.card}>
+            {recent.length === 0 ? (
+              <Text style={styles.empty}>
+                No workouts yet. Your finished workouts will appear here.
+              </Text>
+            ) : (
+              recent.map((workout) => (
+                <View key={workout.id} style={styles.row}>
+                  <Text style={styles.rowName} numberOfLines={1}>
+                    {workout.groups.map((group) => GROUP_LABEL[group]).join(' · ')}
+                  </Text>
+                  <Text style={styles.rowDetail}>
+                    {formatDay(workout.finishedAt, now)} · {durationMinutes(workout)} min
+                  </Text>
+                </View>
+              ))
+            )}
+          </View>
         </View>
-
-        <Text style={styles.sectionLabel}>Equipment</Text>
-        <View style={styles.equipmentChips}>
-          <EquipmentChip
-            label="All"
-            checked={hasAllEquipment}
-            onPress={() => setEquipment(hasAllEquipment ? [] : ALL_EQUIPMENT)}
-          />
-          {EQUIPMENT_OPTIONS.map((option) => (
-            <EquipmentChip
-              key={option.id}
-              label={option.label}
-              checked={equipment.includes(option.id)}
-              onPress={() => toggleEquipment(option.id)}
-            />
-          ))}
-        </View>
-        <Text style={styles.hint}>
-          {equipment.length === 0
-            ? 'Bodyweight exercises only.'
-            : 'Bodyweight exercises are always included.'}
-        </Text>
-
-        <Text style={styles.sectionLabel}>Length</Text>
-        <Stepper
-          value={count}
-          min={MIN_EXERCISES}
-          max={MAX_EXERCISES}
-          unit={EXERCISE_UNIT}
-          onChange={setCount}
-        />
       </ScrollView>
-
-      <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.md }]}>
-        <PrimaryButton
-          label={selected.length === 0 ? 'Select an area' : 'Generate workout'}
-          disabled={selected.length === 0}
-          onPress={() =>
-            router.push({
-              pathname: '/workout',
-              params: {
-                groups: selected.join(','),
-                equipment: equipment.join(','),
-                count: String(count),
-              },
-            })
-          }
-        />
-      </View>
     </View>
-  );
-}
-
-function EquipmentChip({
-  label,
-  checked,
-  onPress,
-}: {
-  label: string;
-  checked: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={[styles.equipmentChip, checked && styles.equipmentChipChecked]}>
-      <Text style={[styles.equipmentLabel, checked && styles.equipmentLabelChecked]}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -179,101 +76,61 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   content: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
     paddingHorizontal: Spacing.md,
-    paddingBottom: Spacing.lg,
+    gap: Spacing.xl,
   },
-  title: {
+  headline: {
     color: Colors.text,
-    fontSize: 34,
+    fontSize: 84,
+    lineHeight: 82,
+    fontWeight: '800',
+    letterSpacing: -3,
+  },
+  build: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 112,
+    paddingVertical: Spacing.lg,
+    paddingLeft: Spacing.lg,
+    paddingRight: Spacing.md,
+    borderRadius: Radius.card,
+    backgroundColor: Colors.accent,
+  },
+  pressed: {
+    opacity: 0.8,
+  },
+  buildText: {
+    flex: 1,
+    gap: Spacing.xs,
+  },
+  buildTitle: {
+    color: Colors.onAccent,
+    fontSize: 24,
     fontWeight: '700',
   },
-  subtitle: {
-    color: Colors.textDim,
-    fontSize: 16,
-    marginTop: Spacing.xs,
-    marginBottom: Spacing.lg,
+  buildHint: {
+    color: Colors.onAccent,
+    fontSize: 15,
+    opacity: 0.7,
   },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: Radius.card,
-    paddingVertical: Spacing.lg,
-    paddingHorizontal: Spacing.md,
-  },
-  figureSwitch: {
-    position: 'absolute',
-    top: Spacing.md,
-    right: Spacing.md,
-    width: 44,
-    height: 44,
+  buildCircle: {
+    width: 56,
+    height: 56,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.pill,
-    backgroundColor: Colors.cardRaised,
+    backgroundColor: Colors.onAccent,
   },
-  figureSwitchLabel: {
-    color: Colors.text,
-    fontSize: 20,
-    lineHeight: 24,
+  buildArrow: {
+    color: Colors.accent,
+    fontSize: 26,
+    fontWeight: '700',
+    lineHeight: 30,
   },
-  pressed: {
-    opacity: 0.7,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  recent: {
     gap: Spacing.sm,
-    marginTop: Spacing.md,
-  },
-  chip: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.md,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.card,
-  },
-  chipSelected: {
-    backgroundColor: Colors.accent,
-  },
-  chipDisabled: {
-    opacity: 0.4,
-  },
-  chipLabel: {
-    color: Colors.text,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  chipLabelSelected: {
-    color: Colors.onAccent,
-  },
-  equipmentChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
-  },
-  equipmentChip: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.md,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-  },
-  equipmentChipChecked: {
-    borderColor: Colors.text,
-    backgroundColor: Colors.cardRaised,
-  },
-  equipmentLabel: {
-    color: Colors.textDim,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  equipmentLabelChecked: {
-    color: Colors.text,
-  },
-  hint: {
-    color: Colors.textDim,
-    fontSize: 13,
-    marginTop: Spacing.sm,
   },
   sectionLabel: {
     color: Colors.textDim,
@@ -281,12 +138,34 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
-    marginTop: Spacing.lg,
-    marginBottom: Spacing.sm,
+    marginLeft: Spacing.xs,
   },
-  footer: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.md,
-    backgroundColor: Colors.background,
+  card: {
+    backgroundColor: Colors.card,
+    borderRadius: Radius.card,
+    padding: Spacing.lg,
+    gap: Spacing.md,
+  },
+  empty: {
+    color: Colors.textDim,
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
+  },
+  rowName: {
+    flex: 1,
+    color: Colors.text,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  rowDetail: {
+    color: Colors.textDim,
+    fontSize: 15,
+    fontVariant: ['tabular-nums'],
   },
 });

@@ -31,7 +31,9 @@ import {
   swapExercise,
   type WorkoutRequest,
 } from '@/lib/generator';
+import { useHistory } from '@/lib/history';
 import { useRevealAtEnd } from '@/lib/use-reveal-at-end';
+import { startingWeight, useWeights } from '@/lib/weights';
 
 const ENTER_MS = 280;
 const EXIT_MS = 140;
@@ -61,7 +63,9 @@ export default function WorkoutScreen() {
   const [workout, setWorkout] = useState(() => generateWorkout(EXERCISES, request));
   const [round, setRound] = useState(0);
   const [startedAt, setStartedAt] = useState<number>();
-  const [finishedAt, setFinishedAt] = useState<number>();
+  const [finishedId, setFinishedId] = useState<string>();
+  const { workouts, add } = useHistory();
+  const { saved } = useWeights();
   const [doneSets, setDoneSets] = useState<Record<string, boolean[]>>({});
   const { revealStyle, scrollProps } = useRevealAtEnd();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -81,6 +85,28 @@ export default function WorkoutScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
+  const finish = () => {
+    if (startedAt === undefined) return;
+    const id = String(startedAt);
+    add({
+      id,
+      startedAt,
+      finishedAt: Date.now(),
+      groups: request.groups,
+      exercises: workout.map((exercise) => {
+        const sets = doneSets[exercise.id] ?? [];
+        return {
+          id: exercise.id,
+          name: exercise.name,
+          kg: saved[exercise.id] ?? startingWeight(exercise),
+          setsDone: sets.filter(Boolean).length,
+          setsPlanned: sets.length,
+        };
+      }),
+    });
+    setFinishedId(id);
+  };
+
   const toggleSet = (exerciseId: string, setIndex: number) =>
     setDoneSets((current) => ({
       ...current,
@@ -98,17 +124,12 @@ export default function WorkoutScreen() {
   const groupNames = request.groups.map((group) => GROUP_LABEL[group]).join(' · ');
   const isShort = workout.length < request.count;
 
-  if (isStarted && finishedAt !== undefined) {
+  const record = workouts.find((item) => item.id === finishedId);
+  if (record) {
     return (
       <View style={styles.screen}>
         <Stack.Screen options={{ headerTitle: '', headerBackVisible: false }} />
-        <WorkoutSummary
-          title={groupNames}
-          workout={workout}
-          doneSets={doneSets}
-          durationMs={finishedAt - startedAt}
-          onDone={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        />
+        <WorkoutSummary record={record} onDone={() => router.dismissTo('/')} />
       </View>
     );
   }
@@ -220,7 +241,7 @@ export default function WorkoutScreen() {
                   : `Finish workout · ${completedSets} of ${totalSets} sets`
               }
               disabled={completedSets === 0}
-              onPress={() => setFinishedAt(Date.now())}
+              onPress={finish}
             />
           ) : (
             <>
