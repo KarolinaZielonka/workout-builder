@@ -13,6 +13,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { SetCircles } from '@/components/set-circles';
 import { WeightRow } from '@/components/weight-row';
 import { WorkoutProgress } from '@/components/workout-progress';
+import { WorkoutSummary } from '@/components/workout-summary';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import {
   EXERCISES,
@@ -98,30 +99,15 @@ export default function WorkoutScreen() {
   const isShort = workout.length < request.count;
 
   if (isStarted && finishedAt !== undefined) {
-    const minutes = Math.max(1, Math.round((finishedAt - startedAt) / 60000));
     return (
-      <View style={[styles.screen, styles.finished, { paddingBottom: insets.bottom + Spacing.md }]}>
+      <View style={styles.screen}>
         <Stack.Screen options={{ headerTitle: '', headerBackVisible: false }} />
-        <View style={styles.finishedBody}>
-          <Text style={styles.title}>Workout finished</Text>
-          <Text style={styles.subtitle}>{groupNames}</Text>
-          <View style={styles.finishedStats}>
-            <View style={styles.finishedStat}>
-              <Text style={styles.big}>
-                {completedSets}
-                <Text style={styles.unit}> of {totalSets}</Text>
-              </Text>
-              <Text style={styles.rest}>sets done</Text>
-            </View>
-            <View style={styles.finishedStat}>
-              <Text style={styles.big}>{minutes}</Text>
-              <Text style={styles.rest}>{minutes === 1 ? 'minute' : 'minutes'}</Text>
-            </View>
-          </View>
-        </View>
-        <PrimaryButton
-          label="Done"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        <WorkoutSummary
+          title={groupNames}
+          workout={workout}
+          doneSets={doneSets}
+          durationMs={finishedAt - startedAt}
+          onDone={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         />
       </View>
     );
@@ -395,23 +381,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  finished: {
-    paddingHorizontal: Spacing.md,
-  },
-  finishedBody: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: Spacing.md,
-  },
-  finishedStats: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-    marginTop: Spacing.md,
-  },
-  finishedStat: {
-    flex: 1,
-    backgroundColor: Colors.card,
-    borderRadius: Radius.card,
-    padding: Spacing.lg,
-  },
+
 });
