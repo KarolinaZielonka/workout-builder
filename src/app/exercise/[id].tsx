@@ -75,15 +75,19 @@ export default function ExerciseScreen() {
         </View>
       )}
 
-      <Text style={styles.sectionLabel}>How to do it</Text>
-      <View style={styles.card}>
-        {exercise.instructions.map((step, index) => (
-          <View key={step} style={styles.step}>
-            <Text style={styles.stepNumber}>{index + 1}</Text>
-            <Text style={styles.stepText}>{step}</Text>
+      {exercise.instructions.length > 0 && (
+        <>
+          <Text style={styles.sectionLabel}>How to do it</Text>
+          <View style={styles.card}>
+            {exercise.instructions.map((step, index) => (
+              <View key={step} style={styles.step}>
+                <Text style={styles.stepNumber}>{index + 1}</Text>
+                <Text style={styles.stepText}>{step}</Text>
+              </View>
+            ))}
           </View>
-        ))}
-      </View>
+        </>
+      )}
     </ScrollView>
   );
 }

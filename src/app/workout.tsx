@@ -1,35 +1,45 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/primary-button';
+import { WeightRow } from '@/components/weight-row';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import {
   EXERCISES,
   GROUP_LABEL,
-  isEquipmentMode,
   isGroupId,
-  type EquipmentMode,
+  isSelectableEquipment,
 } from '@/data/exercises';
 import {
+  DEFAULT_EXERCISES,
   estimateMinutes,
   generateWorkout,
+  MAX_EXERCISES,
+  MIN_EXERCISES,
   prescribe,
   swapExercise,
   type WorkoutRequest,
 } from '@/lib/generator';
+
+const ENTER_MS = 280;
+const EXIT_MS = 140;
+const STAGGER_MS = 60;
 
 function parseRequest(params: {
   groups?: string;
   equipment?: string;
   count?: string;
 }): WorkoutRequest {
-  const equipment: EquipmentMode = isEquipmentMode(params.equipment) ? params.equipment : 'gym';
+  const count = Number(params.count);
   return {
     groups: (params.groups ?? '').split(',').filter(isGroupId),
-    equipment,
-    count: params.count === '3' ? 3 : 4,
+    equipment: (params.equipment ?? '').split(',').filter(isSelectableEquipment),
+    count: Number.isInteger(count)
+      ? Math.min(MAX_EXERCISES, Math.max(MIN_EXERCISES, count))
+      : DEFAULT_EXERCISES,
   };
 }
 
@@ -40,6 +50,7 @@ export default function WorkoutScreen() {
     useLocalSearchParams<{ groups?: string; equipment?: string; count?: string }>(),
   );
   const [workout, setWorkout] = useState(() => generateWorkout(EXERCISES, request));
+  const [round, setRound] = useState(0);
 
   const swap = (index: number) => {
     const replacement = swapExercise(EXERCISES, workout, index, request.equipment);
@@ -55,20 +66,25 @@ export default function WorkoutScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>{groupNames}</Text>
         <Text style={styles.subtitle}>
-          {workout.length} exercises · about {estimateMinutes(workout)} min
+          {workout.length} {workout.length === 1 ? 'exercise' : 'exercises'} · about {estimateMinutes(workout)} min
         </Text>
 
         {isShort && (
           <Text style={styles.notice}>
             Only {workout.length} matching {workout.length === 1 ? 'exercise' : 'exercises'} for
-            this equipment. Add dumbbells or another area for a full workout.
+            this equipment. Add more equipment or another area for a full workout.
           </Text>
         )}
 
         {workout.map((exercise, index) => {
           const { sets, target, restSeconds } = prescribe(exercise);
           return (
-            <View key={exercise.id} style={styles.card}>
+            <Animated.View
+              key={`${round}-${exercise.id}`}
+              entering={FadeInDown.duration(ENTER_MS).delay(index * STAGGER_MS)}
+              exiting={FadeOut.duration(EXIT_MS)}
+              layout={LinearTransition.duration(ENTER_MS)}
+              style={styles.card}>
               <View style={styles.cardHeader}>
                 <Text style={styles.group}>
                   {index + 1} · {GROUP_LABEL[exercise.group]}
@@ -99,7 +115,8 @@ export default function WorkoutScreen() {
                 </View>
                 <Text style={styles.rest}>Rest {restSeconds} s · Tap for how-to</Text>
               </Pressable>
-            </View>
+              <WeightRow exercise={exercise} />
+            </Animated.View>
           );
         })}
       </ScrollView>
@@ -107,7 +124,10 @@ export default function WorkoutScreen() {
       <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.md }]}>
         <PrimaryButton
           label="Shuffle all"
-          onPress={() => setWorkout(generateWorkout(EXERCISES, request))}
+          onPress={() => {
+            setWorkout(generateWorkout(EXERCISES, request));
+            setRound(round + 1);
+          }}
         />
       </View>
     </View>

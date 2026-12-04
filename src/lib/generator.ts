@@ -1,4 +1,4 @@
-import type { EquipmentClass, EquipmentMode, Exercise, GroupId } from '@/data/exercises';
+import type { Exercise, GroupId, SelectableEquipment } from '@/data/exercises';
 
 export type Prescription = {
   sets: number;
@@ -8,21 +8,23 @@ export type Prescription = {
 
 export type WorkoutRequest = {
   groups: GroupId[];
-  equipment: EquipmentMode;
+  equipment: SelectableEquipment[];
   count: number;
 };
 
 type Random = () => number;
 
-const ALLOWED: Record<EquipmentMode, EquipmentClass[]> = {
-  gym: ['gym', 'dumbbell', 'bodyweight'],
-  dumbbells: ['dumbbell', 'bodyweight'],
-  bodyweight: ['bodyweight'],
-};
-
 const COMPOUND_FIRST: GroupId[] = ['chest', 'back', 'shoulders', 'glutes', 'legs'];
 
 const SECONDS_PER_SET = 40;
+
+export const MIN_EXERCISES = 1;
+export const MAX_EXERCISES = 6;
+export const DEFAULT_EXERCISES = 4;
+
+function isAvailable(exercise: Exercise, equipment: SelectableEquipment[]): boolean {
+  return exercise.equipment === 'bodyweight' || equipment.includes(exercise.equipment);
+}
 
 function pickRandom<T>(items: T[], random: Random): T {
   return items[Math.floor(random() * items.length)];
@@ -69,7 +71,7 @@ export function generateWorkout(
   { groups, equipment, count }: WorkoutRequest,
   random: Random = Math.random,
 ): Exercise[] {
-  const pool = exercises.filter((exercise) => ALLOWED[equipment].includes(exercise.equipment));
+  const pool = exercises.filter((exercise) => isAvailable(exercise, equipment));
   const picked: Exercise[] = [];
   let exhausted = 0;
 
@@ -90,14 +92,14 @@ export function swapExercise(
   exercises: Exercise[],
   workout: Exercise[],
   index: number,
-  equipment: EquipmentMode,
+  equipment: SelectableEquipment[],
   random: Random = Math.random,
 ): Exercise | undefined {
   const current = workout[index];
   const candidates = exercises.filter(
     (exercise) =>
       exercise.group === current.group &&
-      ALLOWED[equipment].includes(exercise.equipment) &&
+      isAvailable(exercise, equipment) &&
       !workout.includes(exercise),
   );
   if (candidates.length === 0) return undefined;

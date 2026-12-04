@@ -5,36 +5,30 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BodyMap } from '@/components/body-map';
 import { PrimaryButton } from '@/components/primary-button';
-import { Segmented } from '@/components/segmented';
+import { Stepper } from '@/components/stepper';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import {
-  EQUIPMENT_MODES,
+  ALL_EQUIPMENT,
+  EQUIPMENT_OPTIONS,
   GROUPS,
   groupForSlug,
-  type EquipmentMode,
   type GroupId,
+  type SelectableEquipment,
 } from '@/data/exercises';
 import { useFigure } from '@/lib/figure';
+import { DEFAULT_EXERCISES, MAX_EXERCISES, MIN_EXERCISES } from '@/lib/generator';
 
 const MAX_GROUPS = 3;
 
-const COUNT_OPTIONS = [
-  { id: 3, label: '3 exercises' },
-  { id: 4, label: '4 exercises' },
-];
-
-const FIGURE_OPTIONS = [
-  { id: 'female' as const, label: 'Figure A' },
-  { id: 'male' as const, label: 'Figure B' },
-];
+const EXERCISE_UNIT = { one: 'exercise', other: 'exercises' };
 
 export default function BuildScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { figure, setFigure } = useFigure();
   const [selected, setSelected] = useState<GroupId[]>([]);
-  const [equipment, setEquipment] = useState<EquipmentMode>('gym');
-  const [count, setCount] = useState(4);
+  const [equipment, setEquipment] = useState<SelectableEquipment[]>(ALL_EQUIPMENT);
+  const [count, setCount] = useState(DEFAULT_EXERCISES);
 
   const toggle = (group: GroupId | undefined) => {
     if (!group) return;
@@ -44,6 +38,12 @@ export default function BuildScreen() {
       return [...current, group];
     });
   };
+
+  const hasAllEquipment = equipment.length === ALL_EQUIPMENT.length;
+  const toggleEquipment = (id: SelectableEquipment) =>
+    setEquipment((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    );
 
   const highlighted = GROUPS.filter((group) => selected.includes(group.id)).flatMap(
     (group) => group.slugs,
@@ -66,6 +66,14 @@ export default function BuildScreen() {
             figure={figure}
             onPress={(slug) => toggle(groupForSlug(slug))}
           />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Switch body figure"
+            hitSlop={8}
+            onPress={() => setFigure(figure === 'female' ? 'male' : 'female')}
+            style={({ pressed }) => [styles.figureSwitch, pressed && styles.pressed]}>
+            <Text style={styles.figureSwitchLabel}>⇄</Text>
+          </Pressable>
         </View>
 
         <View style={styles.chips}>
@@ -93,13 +101,35 @@ export default function BuildScreen() {
         </View>
 
         <Text style={styles.sectionLabel}>Equipment</Text>
-        <Segmented options={EQUIPMENT_MODES} value={equipment} onChange={setEquipment} />
+        <View style={styles.equipmentChips}>
+          <EquipmentChip
+            label="All"
+            checked={hasAllEquipment}
+            onPress={() => setEquipment(hasAllEquipment ? [] : ALL_EQUIPMENT)}
+          />
+          {EQUIPMENT_OPTIONS.map((option) => (
+            <EquipmentChip
+              key={option.id}
+              label={option.label}
+              checked={equipment.includes(option.id)}
+              onPress={() => toggleEquipment(option.id)}
+            />
+          ))}
+        </View>
+        <Text style={styles.hint}>
+          {equipment.length === 0
+            ? 'Bodyweight exercises only.'
+            : 'Bodyweight exercises are always included.'}
+        </Text>
 
         <Text style={styles.sectionLabel}>Length</Text>
-        <Segmented options={COUNT_OPTIONS} value={count} onChange={setCount} />
-
-        <Text style={styles.sectionLabel}>Body figure</Text>
-        <Segmented options={FIGURE_OPTIONS} value={figure} onChange={setFigure} />
+        <Stepper
+          value={count}
+          min={MIN_EXERCISES}
+          max={MAX_EXERCISES}
+          unit={EXERCISE_UNIT}
+          onChange={setCount}
+        />
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.md }]}>
@@ -109,12 +139,37 @@ export default function BuildScreen() {
           onPress={() =>
             router.push({
               pathname: '/workout',
-              params: { groups: selected.join(','), equipment, count: String(count) },
+              params: {
+                groups: selected.join(','),
+                equipment: equipment.join(','),
+                count: String(count),
+              },
             })
           }
         />
       </View>
     </View>
+  );
+}
+
+function EquipmentChip({
+  label,
+  checked,
+  onPress,
+}: {
+  label: string;
+  checked: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.equipmentChip, checked && styles.equipmentChipChecked]}>
+      <Text style={[styles.equipmentLabel, checked && styles.equipmentLabelChecked]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -144,6 +199,25 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.lg,
     paddingHorizontal: Spacing.md,
   },
+  figureSwitch: {
+    position: 'absolute',
+    top: Spacing.md,
+    right: Spacing.md,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.cardRaised,
+  },
+  figureSwitchLabel: {
+    color: Colors.text,
+    fontSize: 20,
+    lineHeight: 24,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -170,6 +244,36 @@ const styles = StyleSheet.create({
   },
   chipLabelSelected: {
     color: Colors.onAccent,
+  },
+  equipmentChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  equipmentChip: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.md,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+  },
+  equipmentChipChecked: {
+    borderColor: Colors.text,
+    backgroundColor: Colors.cardRaised,
+  },
+  equipmentLabel: {
+    color: Colors.textDim,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  equipmentLabelChecked: {
+    color: Colors.text,
+  },
+  hint: {
+    color: Colors.textDim,
+    fontSize: 13,
+    marginTop: Spacing.sm,
   },
   sectionLabel: {
     color: Colors.textDim,

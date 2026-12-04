@@ -1,6 +1,6 @@
 import { createContext, use, useState, type ReactNode } from 'react';
 
-import type { Figure } from '@/components/body-map';
+import type { Figure } from '@/components/body-map-layout';
 
 type FigureContextValue = {
   figure: Figure;

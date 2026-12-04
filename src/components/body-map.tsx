@@ -1,24 +1,17 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Body, { type ExtendedBodyPart, type Slug } from 'react-native-body-highlighter';
+import { StyleSheet, View } from 'react-native';
+import Body, { type ExtendedBodyPart } from 'react-native-body-highlighter';
 
+import { SIDES, useFigureScale, type BodyMapProps } from '@/components/body-map-layout';
 import { Colors, Spacing } from '@/constants/theme';
 
-export type Figure = 'female' | 'male';
-
-type Props = {
-  primary: Slug[];
-  secondary?: Slug[];
-  figure: Figure;
-  onPress?: (slug: Slug) => void;
-  maxScale?: number;
-};
-
-const FIGURE_WIDTH = 200;
-
-export function BodyMap({ primary, secondary = [], figure, onPress, maxScale = 0.9 }: Props) {
-  const { width } = useWindowDimensions();
-  const available = width - Spacing.md * 4 - Spacing.sm;
-  const scale = Math.min(maxScale, available / (FIGURE_WIDTH * 2));
+export function BodyMap({
+  primary,
+  secondary = [],
+  figure,
+  onPress,
+  maxScale = 0.9,
+}: BodyMapProps) {
+  const scale = useFigureScale(maxScale);
 
   const data: ExtendedBodyPart[] = [
     ...secondary.map((slug) => ({ slug, color: Colors.accentDim })),
@@ -33,7 +26,7 @@ export function BodyMap({ primary, secondary = [], figure, onPress, maxScale = 0
 
   return (
     <View style={styles.row}>
-      {(['front', 'back'] as const).map((side) => (
+      {SIDES.map((side) => (
         <Body
           key={side}
           data={data}

@@ -3,8 +3,14 @@ import type { Slug } from 'react-native-body-highlighter';
 import data from './exercises.json';
 
 export type GroupId = 'chest' | 'back' | 'shoulders' | 'arms' | 'core' | 'glutes' | 'legs';
-export type EquipmentClass = 'gym' | 'dumbbell' | 'bodyweight';
-export type EquipmentMode = 'gym' | 'dumbbells' | 'bodyweight';
+export type EquipmentClass =
+  | 'barbell'
+  | 'dumbbell'
+  | 'kettlebell'
+  | 'cable'
+  | 'machine'
+  | 'bodyweight';
+export type SelectableEquipment = Exclude<EquipmentClass, 'bodyweight'>;
 export type Mechanic = 'compound' | 'isolation';
 
 export type Exercise = {
@@ -37,15 +43,22 @@ export const GROUP_LABEL = Object.fromEntries(
   GROUPS.map((group) => [group.id, group.label]),
 ) as Record<GroupId, string>;
 
-export const EQUIPMENT_MODES: { id: EquipmentMode; label: string }[] = [
-  { id: 'gym', label: 'Full gym' },
-  { id: 'dumbbells', label: 'Dumbbells' },
-  { id: 'bodyweight', label: 'Bodyweight' },
+export const EQUIPMENT_OPTIONS: { id: SelectableEquipment; label: string }[] = [
+  { id: 'barbell', label: 'Barbell' },
+  { id: 'dumbbell', label: 'Dumbbells' },
+  { id: 'kettlebell', label: 'Kettlebell' },
+  { id: 'cable', label: 'Cables' },
+  { id: 'machine', label: 'Machines' },
 ];
 
+export const ALL_EQUIPMENT = EQUIPMENT_OPTIONS.map((option) => option.id);
+
 export const EQUIPMENT_LABEL: Record<EquipmentClass, string> = {
-  gym: 'Gym equipment',
+  barbell: 'Barbell',
   dumbbell: 'Dumbbells',
+  kettlebell: 'Kettlebell',
+  cable: 'Cable',
+  machine: 'Machine',
   bodyweight: 'Bodyweight',
 };
 
@@ -67,6 +80,6 @@ export function isGroupId(value: string): value is GroupId {
   return GROUPS.some((group) => group.id === value);
 }
 
-export function isEquipmentMode(value: string | undefined): value is EquipmentMode {
-  return EQUIPMENT_MODES.some((mode) => mode.id === value);
+export function isSelectableEquipment(value: string): value is SelectableEquipment {
+  return EQUIPMENT_OPTIONS.some((option) => option.id === value);
 }
