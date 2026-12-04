@@ -4,7 +4,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import type { Exercise } from '@/data/exercises';
 import { startingWeight, stepWeight, useWeights } from '@/lib/weights';
 
-export function WeightRow({ exercise }: { exercise: Exercise }) {
+export function WeightRow({ exercise, compact = false }: { exercise: Exercise; compact?: boolean }) {
   const { saved, save } = useWeights();
   const start = startingWeight(exercise);
   if (start === undefined) return null;
@@ -40,11 +40,13 @@ export function WeightRow({ exercise }: { exercise: Exercise }) {
           onPress={() => save(exercise.id, higher)}
         />
       </View>
-      <Text style={styles.caption}>
-        {savedKg === undefined
-          ? `Suggested starting point. Adjust to what feels right.${perDumbbell}`
-          : `Saved for next time.${perDumbbell}`}
-      </Text>
+      {!compact && (
+        <Text style={styles.caption}>
+          {savedKg === undefined
+            ? `Suggested starting point. Adjust to what feels right.${perDumbbell}`
+            : `Saved for next time.${perDumbbell}`}
+        </Text>
+      )}
     </View>
   );
 }
