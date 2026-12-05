@@ -10,6 +10,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/primary-button';
+import { RestPill } from '@/components/rest-pill';
 import { SetCircles } from '@/components/set-circles';
 import { WeightRow } from '@/components/weight-row';
 import { WorkoutProgress } from '@/components/workout-progress';
@@ -67,6 +68,7 @@ export default function WorkoutScreen() {
   const { workouts, add } = useHistory();
   const { saved } = useWeights();
   const [doneSets, setDoneSets] = useState<Record<string, boolean[]>>({});
+  const [rest, setRest] = useState<{ exerciseId: string; endsAt: number }>();
   const { revealStyle, scrollProps } = useRevealAtEnd();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
 
@@ -107,13 +109,17 @@ export default function WorkoutScreen() {
     setFinishedId(id);
   };
 
-  const toggleSet = (exerciseId: string, setIndex: number) =>
-    setDoneSets((current) => ({
-      ...current,
-      [exerciseId]: current[exerciseId].map((isDone, index) =>
-        index === setIndex ? !isDone : isDone,
-      ),
-    }));
+  const toggleSet = (exerciseId: string, setIndex: number, restSeconds: number) => {
+    const sets = doneSets[exerciseId].map((isDone, index) =>
+      index === setIndex ? !isDone : isDone,
+    );
+    setDoneSets({ ...doneSets, [exerciseId]: sets });
+    if (sets[setIndex] && sets.includes(false)) {
+      setRest({ exerciseId, endsAt: Date.now() + restSeconds * 1000 });
+    } else if (rest?.exerciseId === exerciseId) {
+      setRest(undefined);
+    }
+  };
 
   const swap = (index: number) => {
     const replacement = swapExercise(EXERCISES, workout, index, request.equipment);
@@ -211,19 +217,20 @@ export default function WorkoutScreen() {
                     <Text style={styles.big}>{target}</Text>
                     {exercise.unit === 'reps' && <Text style={styles.unit}>reps</Text>}
                   </View>
-                  <View style={styles.restRow}>
-                    <View style={styles.restPill}>
-                      <Text style={styles.restLabel}>Rest</Text>
-                      <Text style={styles.restValue}>{restSeconds} s</Text>
-                    </View>
-                    {!isStarted && <Text style={styles.rest}>Tap for how-to</Text>}
-                  </View>
                 </Pressable>
+                <View style={styles.restRow}>
+                  <RestPill
+                    seconds={restSeconds}
+                    endsAt={rest?.exerciseId === exercise.id ? rest.endsAt : undefined}
+                    onClear={() => setRest(undefined)}
+                  />
+                  {!isStarted && <Text style={styles.rest}>Tap for how-to</Text>}
+                </View>
                 {isStarted && (
                   <SetCircles
                     exerciseName={exercise.name}
                     done={done}
-                    onToggle={(setIndex) => toggleSet(exercise.id, setIndex)}
+                    onToggle={(setIndex) => toggleSet(exercise.id, setIndex, restSeconds)}
                   />
                 )}
                 <WeightRow exercise={exercise} compact={isStarted} />
@@ -367,26 +374,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.md,
     marginTop: Spacing.sm,
-  },
-  restPill: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.cardRaised,
-  },
-  restLabel: {
-    color: Colors.textDim,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  restValue: {
-    color: Colors.text,
-    fontSize: 17,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
   actions: {
     gap: Spacing.sm,

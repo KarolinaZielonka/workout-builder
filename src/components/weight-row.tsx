@@ -1,16 +1,34 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import type { Exercise } from '@/data/exercises';
-import { startingWeight, stepWeight, useWeights } from '@/lib/weights';
+import { dragWeight, startingWeight, stepWeight, useWeights } from '@/lib/weights';
 
 export function WeightRow({ exercise, compact = false }: { exercise: Exercise; compact?: boolean }) {
   const { saved, save } = useWeights();
+  const [draggedKg, setDraggedKg] = useState<number | null>(null);
   const start = startingWeight(exercise);
+  const savedKg = saved[exercise.id];
+  const kg = savedKg ?? start ?? 0;
+
+  const pan = usePanGesture({
+    runOnJS: true,
+    activeOffsetX: [-8, 8],
+    failOffsetY: [-12, 12],
+    onUpdate: (event) => setDraggedKg(dragWeight(kg, event.translationX)),
+    onDeactivate: (event) => {
+      const next = dragWeight(kg, event.translationX);
+      if (next !== kg) save(exercise.id, next);
+    },
+    onFinalize: () => setDraggedKg(null),
+  });
+
   if (start === undefined) return null;
 
-  const savedKg = saved[exercise.id];
-  const kg = savedKg ?? start;
+  const shownKg = draggedKg ?? kg;
   const lower = stepWeight(exercise, kg, -1);
   const higher = stepWeight(exercise, kg, 1);
   const perDumbbell = exercise.equipment === 'dumbbell' ? ' Per dumbbell.' : '';
@@ -29,10 +47,16 @@ export function WeightRow({ exercise, compact = false }: { exercise: Exercise; c
           disabled={lower === kg}
           onPress={() => save(exercise.id, lower)}
         />
-        <View style={styles.value}>
-          <Text style={styles.number}>{kg}</Text>
-          <Text style={styles.unit}>kg</Text>
-        </View>
+        <GestureDetector gesture={pan} touchAction="pan-y">
+          <View style={styles.value}>
+            <Ionicons name="chevron-back" size={14} color={Colors.bodyBorder} />
+            <Text style={[styles.number, draggedKg !== null && styles.numberDragged]}>
+              {shownKg}
+            </Text>
+            <Text style={styles.unit}>kg</Text>
+            <Ionicons name="chevron-forward" size={14} color={Colors.bodyBorder} />
+          </View>
+        </GestureDetector>
         <RoundButton
           symbol="+"
           label={`Raise weight to ${higher} kilograms`}
@@ -101,7 +125,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   value: {
-    minWidth: 84,
+    minWidth: 116,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'center',
@@ -112,6 +137,9 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+  },
+  numberDragged: {
+    color: Colors.accent,
   },
   unit: {
     color: Colors.textDim,

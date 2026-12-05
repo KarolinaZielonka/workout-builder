@@ -13,6 +13,9 @@ type WeightsContextValue = {
 const STORAGE_KEY = 'weights:v1';
 const LIGHT_DUMBBELL_LIMIT = 10;
 const MAX_KG = 300;
+const DRAG_STEP_KG = 0.5;
+const DRAG_PIXELS_PER_STEP = 8;
+const DRAG_ACCELERATION = 1.3;
 
 const WeightsContext = createContext<WeightsContextValue | null>(null);
 
@@ -71,4 +74,13 @@ export function stepWeight(exercise: Exercise, kg: number, direction: 1 | -1): n
     (direction === 1 ? kg < LIGHT_DUMBBELL_LIMIT : kg <= LIGHT_DUMBBELL_LIMIT);
   const step = isLightDumbbell ? 1 : 2.5;
   return Math.min(MAX_KG, Math.max(step, kg + direction * step));
+}
+
+export function dragWeight(kg: number, translationX: number): number {
+  const steps = Math.round(
+    Math.sign(translationX) *
+      Math.pow(Math.abs(translationX) / DRAG_PIXELS_PER_STEP, DRAG_ACCELERATION),
+  );
+  const snapped = Math.round((kg + steps * DRAG_STEP_KG) / DRAG_STEP_KG) * DRAG_STEP_KG;
+  return Math.min(MAX_KG, Math.max(DRAG_STEP_KG, snapped));
 }
