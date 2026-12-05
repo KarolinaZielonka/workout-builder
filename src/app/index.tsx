@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlowBackground } from '@/components/glow-background';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { GROUP_LABEL } from '@/data/exercises';
-import { durationMinutes, formatDay, useHistory } from '@/lib/history';
+import { durationMinutes, formatDay } from '@/lib/format';
+import { useHistory } from '@/lib/history';
 
 const RECENT_COUNT = 3;
 

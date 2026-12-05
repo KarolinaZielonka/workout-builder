@@ -1,8 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { EFFORT_LABELS } from '@/constants/effort';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-
-export const EFFORT_LABELS = ['Easy', 'Moderate', 'Hard', 'Very hard', 'Maximum'];
 
 type Props = {
   value: number | undefined;

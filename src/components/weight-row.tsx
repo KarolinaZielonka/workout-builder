@@ -5,7 +5,8 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import type { Exercise } from '@/data/exercises';
-import { dragWeight, startingWeight, stepWeight, useWeights } from '@/lib/weights';
+import { dragWeight, startingWeight, stepWeight } from '@/lib/weight-steps';
+import { useWeights } from '@/lib/weights';
 
 export function WeightRow({ exercise, compact = false }: { exercise: Exercise; compact?: boolean }) {
   const { saved, save } = useWeights();

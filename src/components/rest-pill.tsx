@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { formatElapsed } from '@/components/elapsed-timer';
+import { formatElapsed } from '@/lib/format';
 import { Colors, Radius } from '@/constants/theme';
 
 const TICK_MS = 250;

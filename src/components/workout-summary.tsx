@@ -10,7 +10,8 @@ import { PrimaryButton } from '@/components/primary-button';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { getExercise, GROUP_LABEL } from '@/data/exercises';
 import { useFigure } from '@/lib/figure';
-import { durationMinutes, formatDay, useHistory, type SavedWorkout } from '@/lib/history';
+import { durationMinutes, formatDay } from '@/lib/format';
+import { useHistory, type SavedWorkout } from '@/lib/history';
 import { useCountUp } from '@/lib/use-count-up';
 
 type Props = {
@@ -36,9 +37,10 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
     .filter((row) => row.setsDone > 0)
     .map((row) => getExercise(row.id))
     .filter((exercise) => exercise !== undefined);
-  const primary = [...new Set(trained.flatMap((exercise) => exercise.primary))];
-  const secondary = [...new Set(trained.flatMap((exercise) => exercise.secondary))].filter(
-    (slug: Slug) => !primary.includes(slug),
+  const primarySlugs = new Set<Slug>(trained.flatMap((exercise) => exercise.primary));
+  const primary = [...primarySlugs];
+  const secondary = [...new Set<Slug>(trained.flatMap((exercise) => exercise.secondary))].filter(
+    (slug) => !primarySlugs.has(slug),
   );
 
   const title = record.groups.map((group) => GROUP_LABEL[group]).join(' · ');

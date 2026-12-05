@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EFFORT_LABELS } from '@/components/effort-rating';
+import { EFFORT_LABELS } from '@/constants/effort';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { GROUP_LABEL } from '@/data/exercises';
-import { durationMinutes, formatDay, useHistory, type SavedWorkout } from '@/lib/history';
+import { durationMinutes, formatDay } from '@/lib/format';
+import { useHistory, type SavedWorkout } from '@/lib/history';
 
 const DELETE_WIDTH = 80;
 const IS_SHEET = Platform.OS !== 'web';
@@ -18,13 +19,13 @@ function monthLabel(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 }
 
-function groupByMonth(workouts: SavedWorkout[]): { month: string; items: SavedWorkout[] }[] {
-  const sections: { month: string; items: SavedWorkout[] }[] = [];
+function groupByMonth(workouts: SavedWorkout[]): { month: string; data: SavedWorkout[] }[] {
+  const sections: { month: string; data: SavedWorkout[] }[] = [];
   for (const workout of workouts) {
     const month = monthLabel(workout.finishedAt);
     const last = sections.at(-1);
-    if (last?.month === month) last.items.push(workout);
-    else sections.push({ month, items: [workout] });
+    if (last?.month === month) last.data.push(workout);
+    else sections.push({ month, data: [workout] });
   }
   return sections;
 }
@@ -48,52 +49,48 @@ export default function HistoryScreen() {
         </Text>
       </View>
 
-      <ScrollView
+      <SectionList
         nestedScrollEnabled
-        contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.lg }}
-        showsVerticalScrollIndicator={false}>
-        {sections.map((section) => (
-          <View key={section.month}>
-            <Text style={styles.month}>{section.month}</Text>
-            {section.items.map((workout) => {
-              const name = workout.groups.map((group) => GROUP_LABEL[group]).join(' · ');
-              const effort = workout.effort ? ` · ${EFFORT_LABELS[workout.effort - 1]}` : '';
-              return (
-                <Swipeable
-                  key={workout.id}
-                  friction={2}
-                  rightThreshold={DELETE_WIDTH / 2}
-                  overshootRight={false}
-                  renderRightActions={() => (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Delete ${name} workout`}
-                      onPress={() => remove(workout.id)}
-                      style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
-                      <Ionicons name="trash-outline" size={22} color={Colors.text} />
-                    </Pressable>
-                  )}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityHint="Opens the workout summary. Swipe left to delete."
-                    onPress={() =>
-                      router.push({ pathname: '/summary/[id]', params: { id: workout.id } })
-                    }
-                    style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-                    <Text style={styles.rowName} numberOfLines={1}>
-                      {name}
-                    </Text>
-                    <Text style={styles.rowDetail}>
-                      {formatDay(workout.finishedAt, now)} · {durationMinutes(workout)} min
-                      {effort}
-                    </Text>
-                  </Pressable>
-                </Swipeable>
-              );
-            })}
-          </View>
-        ))}
-      </ScrollView>
+        sections={sections}
+        keyExtractor={(workout) => workout.id}
+        stickySectionHeadersEnabled={false}
+        showsVerticalScrollIndicator={false}
+        ListFooterComponent={<View style={{ height: insets.bottom + Spacing.lg }} />}
+        renderSectionHeader={({ section }) => <Text style={styles.month}>{section.month}</Text>}
+        renderItem={({ item: workout }) => {
+          const name = workout.groups.map((group) => GROUP_LABEL[group]).join(' · ');
+          const effort = workout.effort ? ` · ${EFFORT_LABELS[workout.effort - 1]}` : '';
+          return (
+            <Swipeable
+              friction={2}
+              rightThreshold={DELETE_WIDTH / 2}
+              overshootRight={false}
+              renderRightActions={() => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete ${name} workout`}
+                  onPress={() => remove(workout.id)}
+                  style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
+                  <Ionicons name="trash-outline" size={22} color={Colors.text} />
+                </Pressable>
+              )}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityHint="Opens the workout summary. Swipe left to delete."
+                onPress={() => router.push({ pathname: '/summary/[id]', params: { id: workout.id } })}
+                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
+                <Text style={styles.rowName} numberOfLines={1}>
+                  {name}
+                </Text>
+                <Text style={styles.rowDetail}>
+                  {formatDay(workout.finishedAt, now)} · {durationMinutes(workout)} min
+                  {effort}
+                </Text>
+              </Pressable>
+            </Swipeable>
+          );
+        }}
+      />
     </View>
   );
 }

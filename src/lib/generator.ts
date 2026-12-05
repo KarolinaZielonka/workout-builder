@@ -42,8 +42,9 @@ function pickForGroup(
   random: Random,
 ): Exercise | undefined {
   const pickedInGroup = picked.filter((exercise) => exercise.group === group);
+  const alreadyPicked = new Set(picked);
   let candidates = pool.filter(
-    (exercise) => exercise.group === group && !picked.includes(exercise),
+    (exercise) => exercise.group === group && !alreadyPicked.has(exercise),
   );
   if (candidates.length === 0) return undefined;
 
@@ -96,11 +97,12 @@ export function swapExercise(
   random: Random = Math.random,
 ): Exercise | undefined {
   const current = workout[index];
+  const inWorkout = new Set(workout);
   const candidates = exercises.filter(
     (exercise) =>
       exercise.group === current.group &&
       isAvailable(exercise, equipment) &&
-      !workout.includes(exercise),
+      !inWorkout.has(exercise),
   );
   if (candidates.length === 0) return undefined;
 

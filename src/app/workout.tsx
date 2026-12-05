@@ -34,7 +34,8 @@ import {
 } from '@/lib/generator';
 import { useHistory } from '@/lib/history';
 import { useRevealAtEnd } from '@/lib/use-reveal-at-end';
-import { startingWeight, useWeights } from '@/lib/weights';
+import { startingWeight } from '@/lib/weight-steps';
+import { useWeights } from '@/lib/weights';
 
 const ENTER_MS = 280;
 const EXIT_MS = 140;

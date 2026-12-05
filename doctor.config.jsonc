@@ -1,0 +1,17 @@
+{
+  "$schema": "https://react.doctor/schema/config.json",
+  "ignore": {
+    "overrides": [
+      {
+        // At most 6 cards, and they rely on Reanimated layout transitions that a virtualized list breaks.
+        "files": ["src/app/workout.tsx"],
+        "rules": ["react-doctor/rn-no-scrollview-mapped-list"]
+      },
+      {
+        // A set has no identity beyond its position, and the list never reorders.
+        "files": ["src/components/set-circles.tsx"],
+        "rules": ["react-doctor/no-array-index-as-key"]
+      }
+    ]
+  }
+}

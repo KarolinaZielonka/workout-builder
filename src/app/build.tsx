@@ -45,7 +45,8 @@ export default function BuildScreen() {
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     );
 
-  const highlighted = GROUPS.filter((group) => selected.includes(group.id)).flatMap(
+  const selectedIds = new Set(selected);
+  const highlighted = GROUPS.filter((group) => selectedIds.has(group.id)).flatMap(
     (group) => group.slugs,
   );
   const atLimit = selected.length >= MAX_GROUPS;

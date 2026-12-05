@@ -1,0 +1,24 @@
+import type { SavedWorkout } from '@/lib/history';
+
+export function durationMinutes(workout: SavedWorkout): number {
+  return Math.max(1, Math.round((workout.finishedAt - workout.startedAt) / 60000));
+}
+
+export function formatDay(timestamp: number, now: number): string {
+  const startOfDay = (value: number) => new Date(value).setHours(0, 0, 0, 0);
+  const daysAgo = Math.round((startOfDay(now) - startOfDay(timestamp)) / 86400000);
+  if (daysAgo === 0) return 'Today';
+  if (daysAgo === 1) return 'Yesterday';
+  return new Date(timestamp).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+export function formatElapsed(milliseconds: number): string {
+  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
