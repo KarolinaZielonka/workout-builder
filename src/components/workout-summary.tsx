@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Slug } from 'react-native-body-highlighter';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BodyMap } from '@/components/body-map';
 import { EffortRating } from '@/components/effort-rating';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { getExercise, groupsTitle } from '@/data/exercises';
 import { useFigure } from '@/lib/figure';
@@ -27,7 +27,6 @@ const ROW_STAGGER_MS = 70;
 const ROWS_DELAY_MS = 450;
 
 export function WorkoutSummary({ record, onDone, animate = true }: Props) {
-  const insets = useSafeAreaInsets();
   const { figure } = useFigure();
   const { setEffort } = useHistory();
   const [now] = useState(() => Date.now());
@@ -51,80 +50,85 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
   const shownSets = useCountUp(setsDone, animate);
 
   return (
-    <ScrollView
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}
-      showsVerticalScrollIndicator={false}>
-      <Text style={styles.title}>{animate ? 'Workout finished' : title}</Text>
-      <Text style={styles.subtitle}>{animate ? title : formatDay(record.finishedAt, now)}</Text>
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Text style={styles.title}>{animate ? 'Workout finished' : title}</Text>
+        <Text style={styles.subtitle}>{animate ? title : formatDay(record.finishedAt, now)}</Text>
 
-      <View style={styles.stats}>
-        <View style={styles.stat} accessibilityLabel={`${minutes} minutes`}>
-          <Text style={styles.big}>{shownMinutes}</Text>
-          <Text style={styles.statLabel}>{minutes === 1 ? 'minute' : 'minutes'}</Text>
+        <View style={styles.stats}>
+          <View style={styles.stat} accessibilityLabel={`${minutes} minutes`}>
+            <Text style={styles.big}>{shownMinutes}</Text>
+            <Text style={styles.statLabel}>{minutes === 1 ? 'minute' : 'minutes'}</Text>
+          </View>
+          <View style={styles.stat} accessibilityLabel={`${setsDone} of ${setsPlanned} sets done`}>
+            <Text style={styles.big}>
+              {shownSets}
+              <Text style={styles.of}> of {setsPlanned}</Text>
+            </Text>
+            <Text style={styles.statLabel}>sets done</Text>
+          </View>
         </View>
-        <View style={styles.stat} accessibilityLabel={`${setsDone} of ${setsPlanned} sets done`}>
-          <Text style={styles.big}>
-            {shownSets}
-            <Text style={styles.of}> of {setsPlanned}</Text>
-          </Text>
-          <Text style={styles.statLabel}>sets done</Text>
-        </View>
-      </View>
 
-      <View style={styles.card}>
-        <View>
-          <BodyMap primary={[]} figure={figure} maxScale={0.7} />
-          <Animated.View
-            entering={animate ? FadeIn.duration(MUSCLE_FADE_MS).delay(MUSCLE_DELAY_MS) : undefined}
-            style={StyleSheet.absoluteFill}>
-            <BodyMap primary={primary} secondary={secondary} figure={figure} maxScale={0.7} />
-          </Animated.View>
-        </View>
-      </View>
-
-      <View style={styles.card}>
-        <EffortRating
-          value={record.effort}
-          onChange={(effort) => setEffort(record.id, effort)}
-        />
-      </View>
-
-      <View style={styles.card}>
-        {rows.map(({ id, name, setsPlanned: planned, setsDone: done, kg, reps }, index) => {
-          const skipped = done === 0;
-          const progress = `${done} of ${planned}`;
-          const sets = reps
-            ? formatSets(reps, getExercise(id)?.unit ?? 'reps') +
-              (done < planned ? ` · ${progress} sets` : '')
-            : progress;
-          const detail = [sets, kg === undefined ? undefined : `${kg} kg`]
-            .filter(Boolean)
-            .join(' · ');
-          return (
+        <View style={styles.card}>
+          <View>
+            <BodyMap primary={[]} figure={figure} maxScale={0.7} />
             <Animated.View
-              key={id}
               entering={
-                animate
-                  ? FadeInDown.duration(ROW_MS).delay(ROWS_DELAY_MS + index * ROW_STAGGER_MS)
-                  : undefined
-              }>
-              <View style={[styles.row, skipped && styles.rowSkipped]}>
-                <Text style={styles.rowName}>{name}</Text>
-                <Text style={styles.rowDetail}>{skipped ? 'Skipped' : detail}</Text>
-              </View>
+                animate ? FadeIn.duration(MUSCLE_FADE_MS).delay(MUSCLE_DELAY_MS) : undefined
+              }
+              style={StyleSheet.absoluteFill}>
+              <BodyMap primary={primary} secondary={secondary} figure={figure} maxScale={0.7} />
             </Animated.View>
-          );
-        })}
-      </View>
+          </View>
+        </View>
 
-      <PrimaryButton label="Done" onPress={onDone} />
-    </ScrollView>
+        <View style={styles.card}>
+          <EffortRating value={record.effort} onChange={(effort) => setEffort(record.id, effort)} />
+        </View>
+
+        <View style={styles.card}>
+          {rows.map(({ id, name, setsPlanned: planned, setsDone: done, kg, reps }, index) => {
+            const skipped = done === 0;
+            const progress = `${done} of ${planned}`;
+            const sets = reps
+              ? formatSets(reps, getExercise(id)?.unit ?? 'reps') +
+                (done < planned ? ` · ${progress} sets` : '')
+              : progress;
+            const detail = [sets, kg === undefined ? undefined : `${kg} kg`]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <Animated.View
+                key={id}
+                entering={
+                  animate
+                    ? FadeInDown.duration(ROW_MS).delay(ROWS_DELAY_MS + index * ROW_STAGGER_MS)
+                    : undefined
+                }>
+                <View style={[styles.row, skipped && styles.rowSkipped]}>
+                  <Text style={styles.rowName}>{name}</Text>
+                  <Text style={styles.rowDetail}>{skipped ? 'Skipped' : detail}</Text>
+                </View>
+              </Animated.View>
+            );
+          })}
+        </View>
+      </ScrollView>
+
+      <ScreenFooter>
+        <PrimaryButton label="Done" onPress={onDone} />
+      </ScreenFooter>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
   content: {
     paddingHorizontal: Spacing.md,
+    paddingBottom: Spacing.md,
     gap: Spacing.md,
   },
   title: {

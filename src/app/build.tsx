@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BodyMap } from '@/components/body-map';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { Stepper } from '@/components/stepper';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import {
@@ -38,7 +38,6 @@ const LENGTH_MODES: { id: LengthMode; label: string }[] = [
 
 export default function BuildScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { figure, setFigure } = useFigure();
   const [selected, setSelected] = useState<GroupId[]>([]);
   const [equipment, setEquipment] = useState<SelectableEquipment[]>(ALL_EQUIPMENT);
@@ -86,9 +85,7 @@ export default function BuildScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Build a workout</Text>
         <Text style={styles.subtitle} numberOfLines={1} adjustsFontSizeToFit>
           {subtitle}
@@ -213,7 +210,7 @@ export default function BuildScreen() {
         )}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.md }]}>
+      <ScreenFooter>
         <PrimaryButton
           label={groups.length === 0 ? 'Select an area' : 'Generate workout'}
           disabled={groups.length === 0}
@@ -230,7 +227,7 @@ export default function BuildScreen() {
             })
           }
         />
-      </View>
+      </ScreenFooter>
     </View>
   );
 }
@@ -403,10 +400,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: Radius.pill,
     backgroundColor: Colors.card,
-  },
-  footer: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.md,
-    backgroundColor: Colors.background,
   },
 });
