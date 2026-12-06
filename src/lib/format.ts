@@ -4,6 +4,12 @@ export function durationMinutes(workout: SavedWorkout): number {
   return Math.max(1, Math.round((workout.finishedAt - workout.startedAt) / 60000));
 }
 
+export function formatSets(reps: number[], unit: 'reps' | 'seconds'): string {
+  const suffix = unit === 'seconds' ? ' s' : '';
+  const allEqual = reps.every((value) => value === reps[0]);
+  return (allEqual ? `${reps.length} × ${reps[0]}` : reps.join(', ')) + suffix;
+}
+
 export function formatDay(timestamp: number, now: number): string {
   const startOfDay = (value: number) => new Date(value).setHours(0, 0, 0, 0);
   const daysAgo = Math.round((startOfDay(now) - startOfDay(timestamp)) / 86400000);

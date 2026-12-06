@@ -10,7 +10,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { getExercise, groupsTitle } from '@/data/exercises';
 import { useFigure } from '@/lib/figure';
-import { durationMinutes, formatDay } from '@/lib/format';
+import { durationMinutes, formatDay, formatSets } from '@/lib/format';
 import { useHistory, type SavedWorkout } from '@/lib/history';
 import { useCountUp } from '@/lib/use-count-up';
 
@@ -90,8 +90,16 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
       </View>
 
       <View style={styles.card}>
-        {rows.map(({ id, name, setsPlanned: planned, setsDone: done, kg }, index) => {
+        {rows.map(({ id, name, setsPlanned: planned, setsDone: done, kg, reps }, index) => {
           const skipped = done === 0;
+          const progress = `${done} of ${planned}`;
+          const sets = reps
+            ? formatSets(reps, getExercise(id)?.unit ?? 'reps') +
+              (done < planned ? ` · ${progress} sets` : '')
+            : progress;
+          const detail = [sets, kg === undefined ? undefined : `${kg} kg`]
+            .filter(Boolean)
+            .join(' · ');
           return (
             <Animated.View
               key={id}
@@ -102,11 +110,7 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
               }>
               <View style={[styles.row, skipped && styles.rowSkipped]}>
                 <Text style={styles.rowName}>{name}</Text>
-                <Text style={styles.rowDetail}>
-                  {skipped
-                    ? 'Skipped'
-                    : `${kg === undefined ? '' : `${kg} kg · `}${done} of ${planned}`}
-                </Text>
+                <Text style={styles.rowDetail}>{skipped ? 'Skipped' : detail}</Text>
               </View>
             </Animated.View>
           );

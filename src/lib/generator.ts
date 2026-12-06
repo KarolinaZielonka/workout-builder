@@ -4,6 +4,7 @@ export type Prescription = {
   sets: number;
   target: string;
   restSeconds: number;
+  startingReps: number;
 };
 
 export type WorkoutRequest = {
@@ -123,11 +124,11 @@ export function swapExercise(
 }
 
 export function prescribe(exercise: Exercise): Prescription {
-  if (exercise.unit === 'seconds') return { sets: 3, target: '30–45 s', restSeconds: 45 };
-  if (exercise.group === 'core') return { sets: 3, target: '12–15', restSeconds: 45 };
-  if (exercise.equipment === 'bodyweight') return { sets: 3, target: '8–15', restSeconds: 60 };
-  if (exercise.mechanic === 'compound') return { sets: 3, target: '8–10', restSeconds: 90 };
-  return { sets: 3, target: '10–12', restSeconds: 60 };
+  if (exercise.unit === 'seconds') return { sets: 3, target: '30–45 s', restSeconds: 45, startingReps: 30 };
+  if (exercise.group === 'core') return { sets: 3, target: '12–15', restSeconds: 45, startingReps: 12 };
+  if (exercise.equipment === 'bodyweight') return { sets: 3, target: '8–15', restSeconds: 60, startingReps: 8 };
+  if (exercise.mechanic === 'compound') return { sets: 3, target: '8–10', restSeconds: 90, startingReps: 8 };
+  return { sets: 3, target: '10–12', restSeconds: 60, startingReps: 10 };
 }
 
 export function estimateMinutes(workout: Exercise[]): number {

@@ -4,30 +4,34 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 
 type Props = {
   exerciseName: string;
-  done: boolean[];
+  reps: (number | null)[];
+  unit: 'reps' | 'seconds';
   onToggle: (setIndex: number) => void;
 };
 
-export function SetCircles({ exerciseName, done, onToggle }: Props) {
+export function SetCircles({ exerciseName, reps, unit, onToggle }: Props) {
   return (
     <View style={styles.row}>
       <Text style={styles.label}>Sets</Text>
-      {done.map((isDone, index) => (
-        <Pressable
-          key={index}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: isDone }}
-          accessibilityLabel={`${exerciseName}, set ${index + 1}`}
-          hitSlop={4}
-          onPress={() => onToggle(index)}
-          style={({ pressed }) => [
-            styles.circle,
-            isDone && styles.circleDone,
-            pressed && styles.pressed,
-          ]}>
-          <Text style={[styles.number, isDone && styles.numberDone]}>{index + 1}</Text>
-        </Pressable>
-      ))}
+      {reps.map((value, index) => {
+        const isDone = value !== null;
+        return (
+          <Pressable
+            key={index}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: isDone }}
+            accessibilityLabel={`${exerciseName}, set ${index + 1}${isDone ? `, ${value} ${unit}` : ''}`}
+            hitSlop={4}
+            onPress={() => onToggle(index)}
+            style={({ pressed }) => [
+              styles.circle,
+              isDone && styles.circleDone,
+              pressed && styles.pressed,
+            ]}>
+            <Text style={[styles.number, isDone && styles.numberDone]}>{value ?? index + 1}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

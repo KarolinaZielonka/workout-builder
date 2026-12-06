@@ -10,6 +10,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/primary-button';
+import { RepsRow } from '@/components/reps-row';
 import { RestPill } from '@/components/rest-pill';
 import { SetCircles } from '@/components/set-circles';
 import { WeightRow } from '@/components/weight-row';
@@ -18,6 +19,7 @@ import { WorkoutSummary } from '@/components/workout-summary';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import {
   EXERCISES,
+  type Exercise,
   GROUP_LABEL,
   groupsTitle,
   isGroupId,
@@ -34,6 +36,7 @@ import {
   type WorkoutRequest,
 } from '@/lib/generator';
 import { useHistory } from '@/lib/history';
+import { useReps } from '@/lib/reps';
 import { useRevealAtEnd } from '@/lib/use-reveal-at-end';
 import { startingWeight } from '@/lib/weight-steps';
 import { useWeights } from '@/lib/weights';
@@ -41,6 +44,10 @@ import { useWeights } from '@/lib/weights';
 const ENTER_MS = 280;
 const EXIT_MS = 140;
 const STAGGER_MS = 60;
+
+function isDone(reps: number | null): reps is number {
+  return reps !== null;
+}
 
 function parseRequest(params: {
   groups?: string;
@@ -69,20 +76,21 @@ export default function WorkoutScreen() {
   const [finishedId, setFinishedId] = useState<string>();
   const { workouts, add } = useHistory();
   const { saved } = useWeights();
-  const [doneSets, setDoneSets] = useState<Record<string, boolean[]>>({});
+  const { saved: savedReps } = useReps();
+  const [repsBySet, setRepsBySet] = useState<Record<string, (number | null)[]>>({});
   const [rest, setRest] = useState<{ exerciseId: string; endsAt: number }>();
   const { revealStyle, scrollProps } = useRevealAtEnd();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
 
   const isStarted = startedAt !== undefined;
   const totalSets = workout.reduce((total, exercise) => total + prescribe(exercise).sets, 0);
-  const completedSets = Object.values(doneSets).flat().filter(Boolean).length;
-  const currentId = workout.find((exercise) => doneSets[exercise.id]?.includes(false))?.id;
+  const completedSets = Object.values(repsBySet).flat().filter(isDone).length;
+  const currentId = workout.find((exercise) => repsBySet[exercise.id]?.includes(null))?.id;
 
   const start = () => {
-    setDoneSets(
+    setRepsBySet(
       Object.fromEntries(
-        workout.map((exercise) => [exercise.id, Array(prescribe(exercise).sets).fill(false)]),
+        workout.map((exercise) => [exercise.id, Array(prescribe(exercise).sets).fill(null)]),
       ),
     );
     setStartedAt(Date.now());
@@ -98,25 +106,30 @@ export default function WorkoutScreen() {
       finishedAt: Date.now(),
       groups: request.groups,
       exercises: workout.map((exercise) => {
-        const sets = doneSets[exercise.id] ?? [];
+        const sets = repsBySet[exercise.id] ?? [];
+        const reps = sets.filter(isDone);
         return {
           id: exercise.id,
           name: exercise.name,
           kg: saved[exercise.id] ?? startingWeight(exercise),
-          setsDone: sets.filter(Boolean).length,
+          setsDone: reps.length,
           setsPlanned: sets.length,
+          reps,
         };
       }),
     });
     setFinishedId(id);
   };
 
-  const toggleSet = (exerciseId: string, setIndex: number, restSeconds: number) => {
-    const sets = doneSets[exerciseId].map((isDone, index) =>
-      index === setIndex ? !isDone : isDone,
+  const toggleSet = (exercise: Exercise, setIndex: number) => {
+    const exerciseId = exercise.id;
+    const { restSeconds, startingReps } = prescribe(exercise);
+    const reps = savedReps[exerciseId] ?? startingReps;
+    const sets = repsBySet[exerciseId].map((value, index) =>
+      index === setIndex ? (value === null ? reps : null) : value,
     );
-    setDoneSets({ ...doneSets, [exerciseId]: sets });
-    if (sets[setIndex] && sets.includes(false)) {
+    setRepsBySet({ ...repsBySet, [exerciseId]: sets });
+    if (sets[setIndex] !== null && sets.includes(null)) {
       setRest({ exerciseId, endsAt: Date.now() + restSeconds * 1000 });
     } else if (rest?.exerciseId === exerciseId) {
       setRest(undefined);
@@ -179,8 +192,8 @@ export default function WorkoutScreen() {
 
         {workout.map((exercise, index) => {
           const { sets, target, restSeconds } = prescribe(exercise);
-          const done = doneSets[exercise.id] ?? [];
-          const isComplete = done.length > 0 && done.every(Boolean);
+          const done = repsBySet[exercise.id] ?? [];
+          const isComplete = done.length > 0 && done.every(isDone);
           return (
             <Animated.View
               key={`${round}-${exercise.id}`}
@@ -231,10 +244,12 @@ export default function WorkoutScreen() {
                 {isStarted && (
                   <SetCircles
                     exerciseName={exercise.name}
-                    done={done}
-                    onToggle={(setIndex) => toggleSet(exercise.id, setIndex, restSeconds)}
+                    reps={done}
+                    unit={exercise.unit}
+                    onToggle={(setIndex) => toggleSet(exercise, setIndex)}
                   />
                 )}
+                <RepsRow exercise={exercise} />
                 <WeightRow exercise={exercise} compact={isStarted} />
               </View>
             </Animated.View>

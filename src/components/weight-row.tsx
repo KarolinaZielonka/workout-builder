@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { RoundButton } from '@/components/round-button';
+import { Colors, Spacing } from '@/constants/theme';
 import type { Exercise } from '@/data/exercises';
 import { dragWeight, startingWeight, stepWeight } from '@/lib/weight-steps';
 import { useWeights } from '@/lib/weights';
@@ -76,34 +77,6 @@ export function WeightRow({ exercise, compact = false }: { exercise: Exercise; c
   );
 }
 
-function RoundButton({
-  symbol,
-  label,
-  disabled,
-  onPress,
-}: {
-  symbol: string;
-  label: string;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        disabled && styles.buttonDisabled,
-        pressed && styles.buttonPressed,
-      ]}>
-      <Text style={styles.symbol}>{symbol}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   container: {
     marginTop: Spacing.md,
@@ -150,25 +123,5 @@ const styles = StyleSheet.create({
   caption: {
     color: Colors.textDim,
     fontSize: 13,
-  },
-  button: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.cardRaised,
-  },
-  buttonDisabled: {
-    opacity: 0.35,
-  },
-  buttonPressed: {
-    opacity: 0.7,
-  },
-  symbol: {
-    color: Colors.text,
-    fontSize: 22,
-    fontWeight: '500',
-    lineHeight: 26,
   },
 });

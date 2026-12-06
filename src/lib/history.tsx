@@ -8,6 +8,7 @@ export type SavedExercise = {
   name: string;
   kg?: number;
   setsDone: number;
+  reps?: number[];
   setsPlanned: number;
 };
 

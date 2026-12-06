@@ -1,1 +1,1 @@
-export const EFFORT_LABELS = ['Easy', 'Moderate', 'Hard', 'Very hard', 'Maximum'];
+export const EFFORT_LABELS = ['Very easy', 'Easy', 'Moderate', 'Hard', 'Very hard'];
