@@ -1,31 +1,28 @@
+import { useKeepAwake } from 'expo-keep-awake';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  FadeInDown,
-  FadeOut,
-  LinearTransition,
-  useAnimatedRef,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 
+import { ActiveExercise } from '@/components/active-exercise';
+import { Celebration } from '@/components/celebration';
+import { ConfirmSheet } from '@/components/confirm-sheet';
+import { ExerciseRow } from '@/components/exercise-row';
+import { PlannedExercise } from '@/components/planned-exercise';
 import { PrimaryButton } from '@/components/primary-button';
-import { RepsRow } from '@/components/reps-row';
-import { RestPill } from '@/components/rest-pill';
 import { ScreenFooter } from '@/components/screen-footer';
-import { SetCircles } from '@/components/set-circles';
-import { SwipeToSwap } from '@/components/swipe-to-swap';
-import { WeightRow } from '@/components/weight-row';
+import { WorkoutCard } from '@/components/workout-card';
 import { WorkoutProgress } from '@/components/workout-progress';
 import { WorkoutSummary } from '@/components/workout-summary';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import {
   EXERCISES,
   type Exercise,
-  GROUP_LABEL,
   groupsTitle,
   isGroupId,
   isSelectableEquipment,
 } from '@/data/exercises';
+import { formatLoad, formatSets } from '@/lib/format';
 import {
   DEFAULT_EXERCISES,
   estimateMinutes,
@@ -37,15 +34,11 @@ import {
   TIME_OPTIONS,
   type WorkoutRequest,
 } from '@/lib/generator';
-import { confirm } from '@/lib/confirm';
 import { useHistory } from '@/lib/history';
 import { useReps } from '@/lib/reps';
+import { useSession } from '@/lib/session';
 import { startingWeight } from '@/lib/weight-steps';
 import { useWeights } from '@/lib/weights';
-
-const ENTER_MS = 280;
-const EXIT_MS = 140;
-const STAGGER_MS = 60;
 
 function isDone(reps: number | null): reps is number {
   return reps !== null;
@@ -69,6 +62,41 @@ function parseRequest(params: {
   };
 }
 
+function KeepAwake() {
+  useKeepAwake();
+  return null;
+}
+
+function footerLabelFor(state: {
+  isStarted: boolean;
+  holdPhase?: 'ready' | 'hold';
+  isResting: boolean;
+  isAllDone: boolean;
+  nextSet: number;
+  holdSeconds?: number;
+}): string {
+  if (!state.isStarted) return 'Start workout';
+  if (state.holdPhase) return state.holdPhase === 'ready' ? 'Cancel' : 'Stop';
+  if (state.isResting) return 'Skip rest';
+  if (state.isAllDone) return 'Finish workout';
+  if (state.nextSet === -1) return 'Back to next exercise';
+  return state.holdSeconds === undefined
+    ? `Done · set ${state.nextSet + 1}`
+    : `Start · set ${state.nextSet + 1} · ${state.holdSeconds} s`;
+}
+
+function rowSummary(exercise: Exercise, sets: (number | null)[], reps?: number, kg?: number) {
+  const done = sets.filter(isDone);
+  if (done.length === sets.length) return formatSets(done, exercise.unit);
+  if (done.length > 0) return `${done.length} of ${sets.length} sets`;
+  const load = formatLoad(
+    reps ?? prescribe(exercise).startingReps,
+    exercise.unit,
+    kg ?? startingWeight(exercise),
+  );
+  return `${sets.length} × ${load}`;
+}
+
 export default function WorkoutScreen() {
   const router = useRouter();
   const request = parseRequest(
@@ -82,38 +110,25 @@ export default function WorkoutScreen() {
   const [plan, setPlan] = useState(() => generatePlan(EXERCISES, request));
   const { workout } = plan;
   const [round, setRound] = useState(0);
-  const [startedAt, setStartedAt] = useState<number>();
   const [finishedId, setFinishedId] = useState<string>();
+  const [isConfirmingFinish, setIsConfirmingFinish] = useState(false);
   const { workouts, add } = useHistory();
   const { saved } = useWeights();
   const { saved: savedReps } = useReps();
-  const [repsBySet, setRepsBySet] = useState<Record<string, (number | null)[]>>({});
-  const [rest, setRest] = useState<{ exerciseId: string; endsAt: number }>();
+  const session = useSession(workout, plan.sets);
+  const { startedAt, repsBySet, rest, hold, focus, completedSets, totalSets } = session;
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
 
   const isStarted = startedAt !== undefined;
-  const totalSets = workout.reduce(
-    (total, exercise) => total + prescribe(exercise, plan.sets).sets,
-    0,
-  );
-  const completedSets = Object.values(repsBySet).flat().filter(isDone).length;
-  const currentId = workout.find((exercise) => repsBySet[exercise.id]?.includes(null))?.id;
-
-  const start = () => {
-    setRepsBySet(
-      Object.fromEntries(workout.map((exercise) => [exercise.id, Array(plan.sets).fill(null)])),
-    );
-    setStartedAt(Date.now());
-    scrollRef.current?.scrollTo({ y: 0, animated: true });
-  };
+  const nextSet = focus ? (repsBySet[focus.id]?.indexOf(null) ?? -1) : -1;
 
   const finish = () => {
-    if (startedAt === undefined) return;
-    const id = String(startedAt);
+    const times = session.stop();
+    if (!times) return;
+    const id = String(times.startedAt);
     add({
       id,
-      startedAt,
-      finishedAt: Date.now(),
+      ...times,
       groups: request.groups,
       exercises: workout.map((exercise) => {
         const sets = repsBySet[exercise.id] ?? [];
@@ -131,28 +146,30 @@ export default function WorkoutScreen() {
     setFinishedId(id);
   };
 
-  const confirmFinish = () =>
-    confirm({
-      title: 'Finish early?',
-      message: `You have done ${completedSets} of ${totalSets} sets.`,
-      confirmLabel: 'Finish',
-      onConfirm: finish,
-    });
-
-  const toggleSet = (exercise: Exercise, setIndex: number) => {
-    const exerciseId = exercise.id;
-    const { restSeconds, startingReps } = prescribe(exercise);
-    const reps = savedReps[exerciseId] ?? startingReps;
-    const sets = repsBySet[exerciseId].map((value, index) =>
-      index === setIndex ? (value === null ? reps : null) : value,
-    );
-    setRepsBySet({ ...repsBySet, [exerciseId]: sets });
-    if (sets[setIndex] !== null && sets.includes(null)) {
-      setRest({ exerciseId, endsAt: Date.now() + restSeconds * 1000 });
-    } else if (rest?.exerciseId === exerciseId) {
-      setRest(undefined);
-    }
+  const pressFooter = () => {
+    if (!isStarted) {
+      session.start();
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    } else if (hold) session.stopHold();
+    else if (rest) session.endRest();
+    else if (completedSets === totalSets) finish();
+    else if (focus && nextSet !== -1) {
+      if (focus.unit === 'seconds') session.startHold(focus, nextSet);
+      else session.toggleSet(focus, nextSet);
+    } else session.open(undefined);
   };
+
+  const footerLabel = footerLabelFor({
+    isStarted,
+    holdPhase: hold?.phase,
+    isResting: rest !== undefined,
+    isAllDone: completedSets === totalSets,
+    nextSet,
+    holdSeconds:
+      focus?.unit === 'seconds'
+        ? (savedReps[focus.id] ?? prescribe(focus).startingReps)
+        : undefined,
+  });
 
   const swap = (index: number) => {
     const replacement = swapExercise(EXERCISES, workout, index, request.equipment);
@@ -172,12 +189,14 @@ export default function WorkoutScreen() {
       <View style={styles.screen}>
         <Stack.Screen options={{ headerTitle: '', headerBackVisible: false }} />
         <WorkoutSummary record={record} onDone={() => router.dismissTo('/')} />
+        <Celebration />
       </View>
     );
   }
 
   return (
     <View style={styles.screen}>
+      {isStarted && <KeepAwake />}
       {isStarted && (
         <Stack.Screen
           options={{
@@ -211,74 +230,61 @@ export default function WorkoutScreen() {
         )}
 
         {workout.map((exercise, index) => {
-          const { sets, target, restSeconds } = prescribe(exercise, plan.sets);
-          const done = repsBySet[exercise.id] ?? [];
-          const isComplete = done.length > 0 && done.every(isDone);
+          const sets = repsBySet[exercise.id] ?? [];
+          const isFocus = exercise === focus;
+          const openHowTo = () =>
+            router.push({
+              pathname: '/exercise/[id]',
+              params: { id: exercise.id, sets: String(plan.sets) },
+            });
           return (
-            <Animated.View
+            <WorkoutCard
               key={`${round}-${exercise.id}`}
-              entering={FadeInDown.duration(ENTER_MS).delay(index * STAGGER_MS)}
-              exiting={FadeOut.duration(EXIT_MS)}
-              layout={LinearTransition.duration(ENTER_MS)}>
-              <SwipeToSwap enabled={!isStarted} onSwap={() => swap(index)}>
-                <View style={[styles.card, exercise.id === currentId && styles.cardCurrent]}>
-                  <View style={isComplete && styles.dimmed}>
-                    <View style={styles.cardHeader}>
-                      <Text style={styles.group}>
-                        {index + 1} · {GROUP_LABEL[exercise.group]}
-                      </Text>
-                      {!isStarted && (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`Swap ${exercise.name} for another exercise`}
-                          hitSlop={12}
-                          onPress={() => swap(index)}
-                          style={({ pressed }) => [styles.swap, pressed && styles.pressed]}>
-                          <Text style={styles.swapLabel}>Swap</Text>
-                        </Pressable>
-                      )}
-                    </View>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`${exercise.name}, ${sets} sets of ${target}. Open instructions.`}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/exercise/[id]',
-                          params: { id: exercise.id, sets: String(sets) },
-                        })
-                      }
-                      style={({ pressed }) => pressed && styles.pressed}>
-                      <Text style={styles.name}>{exercise.name}</Text>
-                      <View style={styles.numbers}>
-                        <Text style={styles.big}>{sets}</Text>
-                        <Text style={styles.unit}>sets</Text>
-                        <Text style={styles.times}>×</Text>
-                        <Text style={styles.big}>{target}</Text>
-                        {exercise.unit === 'reps' && <Text style={styles.unit}>reps</Text>}
-                      </View>
-                    </Pressable>
-                    <View style={styles.restRow}>
-                      <RestPill
-                        seconds={restSeconds}
-                        endsAt={rest?.exerciseId === exercise.id ? rest.endsAt : undefined}
-                        onClear={() => setRest(undefined)}
-                      />
-                      {!isStarted && <Text style={styles.rest}>Tap for how-to</Text>}
-                    </View>
-                    {isStarted && (
-                      <SetCircles
-                        exerciseName={exercise.name}
-                        reps={done}
-                        unit={exercise.unit}
-                        onToggle={(setIndex) => toggleSet(exercise, setIndex)}
-                      />
-                    )}
-                    <RepsRow exercise={exercise} />
-                    <WeightRow exercise={exercise} compact={isStarted} />
-                  </View>
-                </View>
-              </SwipeToSwap>
-            </Animated.View>
+              index={index}
+              isFocus={isFocus}
+              onReveal={(y) =>
+                scrollRef.current?.scrollTo({
+                  y: index === 0 ? 0 : y - Spacing.md,
+                  animated: true,
+                })
+              }>
+              {isFocus && (
+                <ActiveExercise
+                  exercise={exercise}
+                  position={`${index + 1} of ${workout.length}`}
+                  sets={sets}
+                  rest={rest?.exerciseId === exercise.id ? rest : undefined}
+                  hold={hold?.exerciseId === exercise.id ? hold : undefined}
+                  nextExerciseName={
+                    workout.find((other) => other !== exercise && repsBySet[other.id]?.includes(null))
+                      ?.name
+                  }
+                  onToggleSet={(setIndex) => session.toggleSet(exercise, setIndex)}
+                  onChangeReps={(setIndex, reps) => session.changeReps(exercise.id, setIndex, reps)}
+                  onRestOver={session.endRest}
+                  onHoldOver={session.advanceHold}
+                  onHowTo={openHowTo}
+                />
+              )}
+              {isStarted && !isFocus && (
+                <ExerciseRow
+                  position={index + 1}
+                  name={exercise.name}
+                  summary={rowSummary(exercise, sets, savedReps[exercise.id], saved[exercise.id])}
+                  isComplete={sets.every(isDone)}
+                  onPress={() => session.open(exercise.id)}
+                />
+              )}
+              {!isStarted && (
+                <PlannedExercise
+                  exercise={exercise}
+                  position={index + 1}
+                  sets={plan.sets}
+                  onSwap={() => swap(index)}
+                  onHowTo={openHowTo}
+                />
+              )}
+            </WorkoutCard>
           );
         })}
 
@@ -293,22 +299,28 @@ export default function WorkoutScreen() {
             <Text style={styles.secondaryLabel}>Shuffle all</Text>
           </Pressable>
         )}
+        {completedSets > 0 && completedSets < totalSets && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setIsConfirmingFinish(true)}
+            style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
+            <Text style={styles.secondaryLabel}>Finish early</Text>
+          </Pressable>
+        )}
       </Animated.ScrollView>
 
+      <ConfirmSheet
+        visible={isConfirmingFinish}
+        title="Finish early?"
+        message={`You have done ${completedSets} of ${totalSets} sets.`}
+        confirmLabel="Finish workout"
+        cancelLabel="Keep going"
+        onConfirm={finish}
+        onCancel={() => setIsConfirmingFinish(false)}
+      />
+
       <ScreenFooter>
-        {isStarted ? (
-          <PrimaryButton
-            label={
-              completedSets === 0
-                ? 'Tick a set to finish'
-                : `Finish workout · ${completedSets} of ${totalSets} sets`
-            }
-            disabled={completedSets === 0}
-            onPress={completedSets < totalSets ? confirmFinish : finish}
-          />
-        ) : (
-          <PrimaryButton label="Start workout" onPress={start} />
-        )}
+        <PrimaryButton label={footerLabel} onPress={pressFooter} />
       </ScreenFooter>
     </View>
   );
@@ -342,26 +354,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     padding: Spacing.md,
   },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: Radius.card,
-    padding: Spacing.lg,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-  },
-  cardCurrent: {
-    borderColor: Colors.accent,
-  },
-  dimmed: {
-    opacity: 0.4,
-  },
   pressed: {
     opacity: 0.7,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
   group: {
     color: Colors.textDim,
@@ -369,56 +363,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
-  },
-  swap: {
-    minHeight: 36,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.md,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.cardRaised,
-  },
-  swapLabel: {
-    color: Colors.text,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  name: {
-    color: Colors.text,
-    fontSize: 20,
-    fontWeight: '600',
-    marginTop: Spacing.sm,
-  },
-  numbers: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 6,
-    marginTop: Spacing.md,
-  },
-  big: {
-    color: Colors.text,
-    fontSize: 40,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  unit: {
-    color: Colors.textDim,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  times: {
-    color: Colors.textDim,
-    fontSize: 22,
-    marginHorizontal: Spacing.xs,
-  },
-  rest: {
-    color: Colors.textDim,
-    fontSize: 14,
-  },
-  restRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    marginTop: Spacing.sm,
   },
   secondary: {
     minHeight: 48,

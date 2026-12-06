@@ -11,6 +11,7 @@ export const Colors = {
   danger: '#E5484D',
   bodyFill: '#2E2E34',
   bodyBorder: '#45454D',
+  scrim: 'rgba(0, 0, 0, 0.6)',
 } as const;
 
 export const Spacing = {

@@ -7,26 +7,36 @@ import { prescribe } from '@/lib/generator';
 import { useReps } from '@/lib/reps';
 import { stepReps } from '@/lib/reps-steps';
 
-export function RepsRow({ exercise }: { exercise: Exercise }) {
+type Props = {
+  exercise: Exercise;
+  recorded?: { setNumber: number; reps: number; onChange: (reps: number) => void };
+};
+
+export function RepsRow({ exercise, recorded }: Props) {
   const { saved, save } = useReps();
-  const value = saved[exercise.id] ?? prescribe(exercise).startingReps;
+  const value = recorded?.reps ?? saved[exercise.id] ?? prescribe(exercise).startingReps;
+  const change = (next: number) => (recorded ? recorded.onChange(next) : save(exercise.id, next));
   const lower = stepReps(exercise, value, -1);
   const higher = stepReps(exercise, value, 1);
   const isTimed = exercise.unit === 'seconds';
   const unit = isTimed ? 'seconds' : 'reps';
+  const title = isTimed ? 'Seconds' : 'Reps';
+  const label = recorded ? `Set ${recorded.setNumber} ${unit}` : title;
 
   return (
     <View
       style={styles.row}
       accessibilityRole="adjustable"
-      accessibilityLabel={`${isTimed ? 'Seconds' : 'Reps'} per set for ${exercise.name}`}
+      accessibilityLabel={
+        recorded ? `${title} done in set ${recorded.setNumber} of ${exercise.name}` : `${title} per set for ${exercise.name}`
+      }
       accessibilityValue={{ text: `${value} ${unit}` }}>
-      <Text style={styles.label}>{isTimed ? 'Seconds' : 'Reps'}</Text>
+      <Text style={styles.label}>{label}</Text>
       <RoundButton
         symbol="−"
         label={`Lower to ${lower} ${unit}`}
         disabled={lower === value}
-        onPress={() => save(exercise.id, lower)}
+        onPress={() => change(lower)}
       />
       <View style={styles.value}>
         <Text style={styles.number}>{value}</Text>
@@ -36,7 +46,7 @@ export function RepsRow({ exercise }: { exercise: Exercise }) {
         symbol="+"
         label={`Raise to ${higher} ${unit}`}
         disabled={higher === value}
-        onPress={() => save(exercise.id, higher)}
+        onPress={() => change(higher)}
       />
     </View>
   );

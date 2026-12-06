@@ -10,6 +10,11 @@ export function formatSets(reps: number[], unit: 'reps' | 'seconds'): string {
   return (allEqual ? `${reps.length} × ${reps[0]}` : reps.join(', ')) + suffix;
 }
 
+export function formatLoad(amount: number, unit: 'reps' | 'seconds', kg?: number): string {
+  const work = unit === 'seconds' ? `${amount} s` : `${amount} reps`;
+  return kg === undefined ? work : `${work} · ${kg} kg`;
+}
+
 export function formatDay(timestamp: number, now: number): string {
   const startOfDay = (value: number) => new Date(value).setHours(0, 0, 0, 0);
   const daysAgo = Math.round((startOfDay(now) - startOfDay(timestamp)) / 86400000);
