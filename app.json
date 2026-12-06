@@ -7,9 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "workoutbuilder",
     "userInterfaceStyle": "dark",
-    "ios": {
-      "icon": "./assets/expo.icon"
-    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#050506",
@@ -29,8 +26,10 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#050506",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "ios": {
+            "image": "./assets/images/splash-icon.png",
+            "imageWidth": 248
+          }
         }
       ]
     ],

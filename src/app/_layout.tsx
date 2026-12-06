@@ -1,13 +1,18 @@
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { SplashBody } from '@/components/splash-body';
 import { Colors, Radius } from '@/constants/theme';
 import { FigureProvider } from '@/lib/figure';
 import { HistoryProvider } from '@/lib/history';
 import { RepsProvider } from '@/lib/reps';
 import { WeightsProvider } from '@/lib/weights';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const theme = {
   ...DarkTheme,
@@ -22,6 +27,8 @@ const theme = {
 };
 
 export default function RootLayout() {
+  const [isLaunching, setIsLaunching] = useState(true);
+
   return (
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={theme}>
@@ -57,6 +64,7 @@ export default function RootLayout() {
                     }
                   />
                 </Stack>
+                {isLaunching && <SplashBody onDone={() => setIsLaunching(false)} />}
               </HistoryProvider>
             </RepsProvider>
           </WeightsProvider>
