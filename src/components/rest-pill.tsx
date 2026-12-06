@@ -8,7 +8,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { formatElapsed } from '@/lib/format';
 import { Colors, Radius } from '@/constants/theme';
 
 const TICK_MS = 250;
@@ -70,7 +69,7 @@ function Countdown({ seconds, endsAt, onClear }: Required<Props>) {
         {isOver ? 'Rest over' : 'Rest'}
       </Text>
       <Text style={[styles.value, isOver && styles.onAccent]}>
-        {isOver ? 'Go' : formatElapsed(secondsLeft * 1000)}
+        {isOver ? 'Go' : `${secondsLeft} s`}
       </Text>
     </Pressable>
   );
