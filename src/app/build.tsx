@@ -18,14 +18,23 @@ import {
 import { useFigure } from '@/lib/figure';
 import {
   DEFAULT_EXERCISES,
+  DEFAULT_MINUTES,
   FULL_BODY_GROUPS,
   MAX_EXERCISES,
   MIN_EXERCISES,
+  TIME_OPTIONS,
 } from '@/lib/generator';
 
 const MAX_GROUPS = 3;
 
 const EXERCISE_UNIT = { one: 'exercise', other: 'exercises' };
+
+type LengthMode = 'count' | 'minutes';
+
+const LENGTH_MODES: { id: LengthMode; label: string }[] = [
+  { id: 'count', label: 'Exercises' },
+  { id: 'minutes', label: 'Time' },
+];
 
 export default function BuildScreen() {
   const router = useRouter();
@@ -35,6 +44,8 @@ export default function BuildScreen() {
   const [equipment, setEquipment] = useState<SelectableEquipment[]>(ALL_EQUIPMENT);
   const [count, setCount] = useState(DEFAULT_EXERCISES);
   const [isFullBody, setIsFullBody] = useState(false);
+  const [lengthMode, setLengthMode] = useState<LengthMode>('count');
+  const [minutes, setMinutes] = useState(DEFAULT_MINUTES);
 
   const toggle = (group: GroupId | undefined) => {
     if (!group) return;
@@ -155,13 +166,51 @@ export default function BuildScreen() {
         </Text>
 
         <Text style={styles.sectionLabel}>Length</Text>
-        <Stepper
-          value={count}
-          min={MIN_EXERCISES}
-          max={MAX_EXERCISES}
-          unit={EXERCISE_UNIT}
-          onChange={setCount}
-        />
+        <View style={styles.segments} accessibilityRole="radiogroup">
+          {LENGTH_MODES.map((mode) => {
+            const isSelected = lengthMode === mode.id;
+            return (
+              <Pressable
+                key={mode.id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => setLengthMode(mode.id)}
+                style={[styles.segment, isSelected && styles.segmentSelected]}>
+                <Text style={[styles.segmentLabel, isSelected && styles.segmentLabelSelected]}>
+                  {mode.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {lengthMode === 'count' ? (
+          <Stepper
+            value={count}
+            min={MIN_EXERCISES}
+            max={MAX_EXERCISES}
+            unit={EXERCISE_UNIT}
+            onChange={setCount}
+          />
+        ) : (
+          <View style={styles.timeChips} accessibilityRole="radiogroup">
+            {TIME_OPTIONS.map((option) => {
+              const isSelected = minutes === option;
+              return (
+                <Pressable
+                  key={option}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={`${option} minutes`}
+                  onPress={() => setMinutes(option)}
+                  style={[styles.timeChip, isSelected && styles.chipSelected]}>
+                  <Text style={[styles.chipLabel, isSelected && styles.chipLabelSelected]}>
+                    {option} min
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.md }]}>
@@ -174,7 +223,9 @@ export default function BuildScreen() {
               params: {
                 groups: groups.join(','),
                 equipment: equipment.join(','),
-                count: String(count),
+                ...(lengthMode === 'count'
+                  ? { count: String(count) }
+                  : { minutes: String(minutes) }),
               },
             })
           }
@@ -315,6 +366,43 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     marginTop: Spacing.lg,
     marginBottom: Spacing.sm,
+  },
+  segments: {
+    flexDirection: 'row',
+    backgroundColor: Colors.card,
+    borderRadius: Radius.pill,
+    padding: Spacing.xs,
+    marginBottom: Spacing.sm,
+  },
+  segment: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+  },
+  segmentSelected: {
+    backgroundColor: Colors.cardRaised,
+  },
+  segmentLabel: {
+    color: Colors.textDim,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  segmentLabelSelected: {
+    color: Colors.text,
+  },
+  timeChips: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  timeChip: {
+    flex: 1,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.card,
   },
   footer: {
     paddingHorizontal: Spacing.md,

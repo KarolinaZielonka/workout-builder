@@ -65,6 +65,6 @@ Workout Builder: pick up to three body areas and equipment, get a generated work
 - React Compiler is on (`app.json`). Do not add `useMemo`, `useCallback` or `memo` by hand.
 - Context uses the React 19 API: `<Context value>` and `use(Context)`.
 - Animation uses Reanimated; gestures use `react-native-gesture-handler`.
-- Lists that grow with user data (history) use `SectionList` or `FlatList`. Short fixed lists (the workout cards, at most 7) can stay in a `ScrollView`.
+- Lists that grow with user data (history) use `SectionList` or `FlatList`. Short fixed lists (the workout cards, at most 12) can stay in a `ScrollView`.
 - Every `Pressable` has an `accessibilityRole`, and a label when its text is not self-explanatory. Touch targets are at least 44pt.
 - Screens must work on iOS, Android and web.

@@ -11,6 +11,13 @@ export type WorkoutRequest = {
   groups: GroupId[];
   equipment: SelectableEquipment[];
   count: number;
+  minutes?: number;
+};
+
+export type Plan = {
+  workout: Exercise[];
+  sets: number;
+  isShort: boolean;
 };
 
 type Random = () => number;
@@ -32,6 +39,14 @@ const SECONDS_PER_SET = 40;
 export const MIN_EXERCISES = 1;
 export const MAX_EXERCISES = 7;
 export const DEFAULT_EXERCISES = 4;
+const MAX_TIMED_EXERCISES = 12;
+
+export const TIME_OPTIONS = [15, 30, 45, 60];
+export const DEFAULT_MINUTES = 30;
+
+export const DEFAULT_SETS = 3;
+const REDUCED_SETS = 2;
+const UNUSED_TIME_NOTICE_SECONDS = 300;
 
 function isAvailable(exercise: Exercise, equipment: SelectableEquipment[]): boolean {
   return exercise.equipment === 'bodyweight' || equipment.includes(exercise.equipment);
@@ -78,26 +93,58 @@ function pickForGroup(
   return pickRandom(candidates, random);
 }
 
-export function generateWorkout(
-  exercises: Exercise[],
-  { groups, equipment, count }: WorkoutRequest,
-  random: Random = Math.random,
-): Exercise[] {
-  const pool = exercises.filter((exercise) => isAvailable(exercise, equipment));
+function pickWhile(
+  pool: Exercise[],
+  groups: GroupId[],
+  random: Random,
+  canAdd: (picked: Exercise[], next: Exercise) => boolean,
+): { picked: Exercise[]; ranOut: boolean } {
   const picked: Exercise[] = [];
   let exhausted = 0;
 
-  for (let turn = 0; picked.length < count && exhausted < groups.length; turn++) {
+  for (let turn = 0; exhausted < groups.length; turn++) {
     const next = pickForGroup(groups[turn % groups.length], pool, picked, random);
-    if (next) {
+    if (!next) {
+      exhausted++;
+    } else if (canAdd(picked, next)) {
       picked.push(next);
       exhausted = 0;
     } else {
-      exhausted++;
+      return { picked, ranOut: false };
     }
   }
 
-  return picked;
+  return { picked, ranOut: true };
+}
+
+export function generatePlan(
+  exercises: Exercise[],
+  { groups, equipment, count, minutes }: WorkoutRequest,
+  random: Random = Math.random,
+): Plan {
+  const pool = exercises.filter((exercise) => isAvailable(exercise, equipment));
+
+  if (minutes === undefined) {
+    const { picked } = pickWhile(pool, groups, random, (current) => current.length < count);
+    return { workout: picked, sets: DEFAULT_SETS, isShort: picked.length < count };
+  }
+
+  const budget = minutes * 60;
+  const fill = (sets: number): Plan => {
+    const { picked, ranOut } = pickWhile(
+      pool,
+      groups,
+      random,
+      (current, next) =>
+        current.length < MAX_TIMED_EXERCISES && workoutSeconds([...current, next], sets) <= budget,
+    );
+    const unused = budget - workoutSeconds(picked, sets);
+    return { workout: picked, sets, isShort: ranOut && unused >= UNUSED_TIME_NOTICE_SECONDS };
+  };
+
+  const full = fill(DEFAULT_SETS);
+  const coversEveryArea = full.workout.length >= groups.length;
+  return coversEveryArea || full.isShort ? full : fill(REDUCED_SETS);
 }
 
 export function swapExercise(
@@ -123,18 +170,21 @@ export function swapExercise(
   );
 }
 
-export function prescribe(exercise: Exercise): Prescription {
-  if (exercise.unit === 'seconds') return { sets: 3, target: '30–45 s', restSeconds: 45, startingReps: 30 };
-  if (exercise.group === 'core') return { sets: 3, target: '12–15', restSeconds: 45, startingReps: 12 };
-  if (exercise.equipment === 'bodyweight') return { sets: 3, target: '8–15', restSeconds: 60, startingReps: 8 };
-  if (exercise.mechanic === 'compound') return { sets: 3, target: '8–10', restSeconds: 90, startingReps: 8 };
-  return { sets: 3, target: '10–12', restSeconds: 60, startingReps: 10 };
+export function prescribe(exercise: Exercise, sets = DEFAULT_SETS): Prescription {
+  if (exercise.unit === 'seconds') return { sets, target: '30–45 s', restSeconds: 45, startingReps: 30 };
+  if (exercise.group === 'core') return { sets, target: '12–15', restSeconds: 45, startingReps: 12 };
+  if (exercise.equipment === 'bodyweight') return { sets, target: '8–15', restSeconds: 60, startingReps: 8 };
+  if (exercise.mechanic === 'compound') return { sets, target: '8–10', restSeconds: 90, startingReps: 8 };
+  return { sets, target: '10–12', restSeconds: 60, startingReps: 10 };
 }
 
-export function estimateMinutes(workout: Exercise[]): number {
-  const seconds = workout.reduce((total, exercise) => {
-    const { sets, restSeconds } = prescribe(exercise);
-    return total + sets * (SECONDS_PER_SET + restSeconds);
-  }, 0);
-  return Math.max(5, Math.round(seconds / 60 / 5) * 5);
+function workoutSeconds(workout: Exercise[], sets: number): number {
+  return workout.reduce(
+    (total, exercise) => total + sets * (SECONDS_PER_SET + prescribe(exercise).restSeconds),
+    0,
+  );
+}
+
+export function estimateMinutes(workout: Exercise[], sets = DEFAULT_SETS): number {
+  return Math.max(5, Math.round(workoutSeconds(workout, sets) / 60 / 5) * 5);
 }

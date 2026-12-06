@@ -7,14 +7,14 @@ import { BodyMap } from '@/components/body-map';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { EQUIPMENT_LABEL, getExercise, GROUP_LABEL, imageUrls } from '@/data/exercises';
 import { useFigure } from '@/lib/figure';
-import { prescribe } from '@/lib/generator';
+import { DEFAULT_SETS, prescribe } from '@/lib/generator';
 
 const FRAME_LABELS = ['Start', 'End'];
 
 export default function ExerciseScreen() {
   const insets = useSafeAreaInsets();
   const { figure } = useFigure();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, sets: setsParam } = useLocalSearchParams<{ id: string; sets?: string }>();
   const exercise = getExercise(id);
 
   if (!exercise) {
@@ -25,7 +25,11 @@ export default function ExerciseScreen() {
     );
   }
 
-  const { sets, target, restSeconds } = prescribe(exercise);
+  const plannedSets = Number(setsParam);
+  const { sets, target, restSeconds } = prescribe(
+    exercise,
+    Number.isInteger(plannedSets) && plannedSets > 0 ? plannedSets : DEFAULT_SETS,
+  );
   const frames = imageUrls(exercise);
 
   return (

@@ -28,11 +28,12 @@ import {
 import {
   DEFAULT_EXERCISES,
   estimateMinutes,
-  generateWorkout,
+  generatePlan,
   MAX_EXERCISES,
   MIN_EXERCISES,
   prescribe,
   swapExercise,
+  TIME_OPTIONS,
   type WorkoutRequest,
 } from '@/lib/generator';
 import { useHistory } from '@/lib/history';
@@ -53,14 +54,17 @@ function parseRequest(params: {
   groups?: string;
   equipment?: string;
   count?: string;
+  minutes?: string;
 }): WorkoutRequest {
   const count = Number(params.count);
+  const minutes = Number(params.minutes);
   return {
     groups: (params.groups ?? '').split(',').filter(isGroupId),
     equipment: (params.equipment ?? '').split(',').filter(isSelectableEquipment),
     count: Number.isInteger(count)
       ? Math.min(MAX_EXERCISES, Math.max(MIN_EXERCISES, count))
       : DEFAULT_EXERCISES,
+    minutes: TIME_OPTIONS.includes(minutes) ? minutes : undefined,
   };
 }
 
@@ -68,9 +72,15 @@ export default function WorkoutScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const request = parseRequest(
-    useLocalSearchParams<{ groups?: string; equipment?: string; count?: string }>(),
+    useLocalSearchParams<{
+      groups?: string;
+      equipment?: string;
+      count?: string;
+      minutes?: string;
+    }>(),
   );
-  const [workout, setWorkout] = useState(() => generateWorkout(EXERCISES, request));
+  const [plan, setPlan] = useState(() => generatePlan(EXERCISES, request));
+  const { workout } = plan;
   const [round, setRound] = useState(0);
   const [startedAt, setStartedAt] = useState<number>();
   const [finishedId, setFinishedId] = useState<string>();
@@ -83,14 +93,14 @@ export default function WorkoutScreen() {
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
 
   const isStarted = startedAt !== undefined;
-  const totalSets = workout.reduce((total, exercise) => total + prescribe(exercise).sets, 0);
+  const totalSets = workout.reduce((total, exercise) => total + prescribe(exercise, plan.sets).sets, 0);
   const completedSets = Object.values(repsBySet).flat().filter(isDone).length;
   const currentId = workout.find((exercise) => repsBySet[exercise.id]?.includes(null))?.id;
 
   const start = () => {
     setRepsBySet(
       Object.fromEntries(
-        workout.map((exercise) => [exercise.id, Array(prescribe(exercise).sets).fill(null)]),
+        workout.map((exercise) => [exercise.id, Array(plan.sets).fill(null)]),
       ),
     );
     setStartedAt(Date.now());
@@ -139,11 +149,13 @@ export default function WorkoutScreen() {
   const swap = (index: number) => {
     const replacement = swapExercise(EXERCISES, workout, index, request.equipment);
     if (!replacement) return;
-    setWorkout(workout.map((exercise, position) => (position === index ? replacement : exercise)));
+    setPlan({
+      ...plan,
+      workout: workout.map((exercise, position) => (position === index ? replacement : exercise)),
+    });
   };
 
   const groupNames = groupsTitle(request.groups);
-  const isShort = workout.length < request.count;
 
   const record = workouts.find((item) => item.id === finishedId);
   if (record) {
@@ -178,12 +190,12 @@ export default function WorkoutScreen() {
             <Text style={styles.title}>{groupNames}</Text>
             <Text style={styles.subtitle}>
               {workout.length} {workout.length === 1 ? 'exercise' : 'exercises'} · about{' '}
-              {estimateMinutes(workout)} min
+              {estimateMinutes(workout, plan.sets)} min
             </Text>
           </>
         )}
 
-        {isShort && (
+        {plan.isShort && (
           <Text style={styles.notice}>
             Only {workout.length} matching {workout.length === 1 ? 'exercise' : 'exercises'} for
             this equipment. Add more equipment or another area for a full workout.
@@ -191,7 +203,7 @@ export default function WorkoutScreen() {
         )}
 
         {workout.map((exercise, index) => {
-          const { sets, target, restSeconds } = prescribe(exercise);
+          const { sets, target, restSeconds } = prescribe(exercise, plan.sets);
           const done = repsBySet[exercise.id] ?? [];
           const isComplete = done.length > 0 && done.every(isDone);
           return (
@@ -221,7 +233,10 @@ export default function WorkoutScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`${exercise.name}, ${sets} sets of ${target}. Open instructions.`}
                   onPress={() =>
-                    router.push({ pathname: '/exercise/[id]', params: { id: exercise.id } })
+                    router.push({
+                      pathname: '/exercise/[id]',
+                      params: { id: exercise.id, sets: String(sets) },
+                    })
                   }
                   style={({ pressed }) => pressed && styles.pressed}>
                   <Text style={styles.name}>{exercise.name}</Text>
@@ -273,7 +288,7 @@ export default function WorkoutScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
-                  setWorkout(generateWorkout(EXERCISES, request));
+                  setPlan(generatePlan(EXERCISES, request));
                   setRound(round + 1);
                 }}
                 style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
