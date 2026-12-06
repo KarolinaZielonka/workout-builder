@@ -7,12 +7,13 @@ import Animated, {
   LinearTransition,
   useAnimatedRef,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/primary-button';
 import { RepsRow } from '@/components/reps-row';
 import { RestPill } from '@/components/rest-pill';
+import { ScreenFooter } from '@/components/screen-footer';
 import { SetCircles } from '@/components/set-circles';
+import { SwipeToSwap } from '@/components/swipe-to-swap';
 import { WeightRow } from '@/components/weight-row';
 import { WorkoutProgress } from '@/components/workout-progress';
 import { WorkoutSummary } from '@/components/workout-summary';
@@ -36,9 +37,9 @@ import {
   TIME_OPTIONS,
   type WorkoutRequest,
 } from '@/lib/generator';
+import { confirm } from '@/lib/confirm';
 import { useHistory } from '@/lib/history';
 import { useReps } from '@/lib/reps';
-import { useRevealAtEnd } from '@/lib/use-reveal-at-end';
 import { startingWeight } from '@/lib/weight-steps';
 import { useWeights } from '@/lib/weights';
 
@@ -70,7 +71,6 @@ function parseRequest(params: {
 
 export default function WorkoutScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const request = parseRequest(
     useLocalSearchParams<{
       groups?: string;
@@ -89,19 +89,19 @@ export default function WorkoutScreen() {
   const { saved: savedReps } = useReps();
   const [repsBySet, setRepsBySet] = useState<Record<string, (number | null)[]>>({});
   const [rest, setRest] = useState<{ exerciseId: string; endsAt: number }>();
-  const { revealStyle, scrollProps } = useRevealAtEnd();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
 
   const isStarted = startedAt !== undefined;
-  const totalSets = workout.reduce((total, exercise) => total + prescribe(exercise, plan.sets).sets, 0);
+  const totalSets = workout.reduce(
+    (total, exercise) => total + prescribe(exercise, plan.sets).sets,
+    0,
+  );
   const completedSets = Object.values(repsBySet).flat().filter(isDone).length;
   const currentId = workout.find((exercise) => repsBySet[exercise.id]?.includes(null))?.id;
 
   const start = () => {
     setRepsBySet(
-      Object.fromEntries(
-        workout.map((exercise) => [exercise.id, Array(plan.sets).fill(null)]),
-      ),
+      Object.fromEntries(workout.map((exercise) => [exercise.id, Array(plan.sets).fill(null)])),
     );
     setStartedAt(Date.now());
     scrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -131,6 +131,14 @@ export default function WorkoutScreen() {
     setFinishedId(id);
   };
 
+  const confirmFinish = () =>
+    confirm({
+      title: 'Finish early?',
+      message: `You have done ${completedSets} of ${totalSets} sets.`,
+      confirmLabel: 'Finish',
+      onConfirm: finish,
+    });
+
   const toggleSet = (exercise: Exercise, setIndex: number) => {
     const exerciseId = exercise.id;
     const { restSeconds, startingReps } = prescribe(exercise);
@@ -148,11 +156,12 @@ export default function WorkoutScreen() {
 
   const swap = (index: number) => {
     const replacement = swapExercise(EXERCISES, workout, index, request.equipment);
-    if (!replacement) return;
+    if (!replacement) return false;
     setPlan({
       ...plan,
       workout: workout.map((exercise, position) => (position === index ? replacement : exercise)),
     });
+    return true;
   };
 
   const groupNames = groupsTitle(request.groups);
@@ -180,8 +189,7 @@ export default function WorkoutScreen() {
       )}
       <Animated.ScrollView
         ref={scrollRef}
-        {...scrollProps}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
         {isStarted ? (
           <Text style={styles.group}>{groupNames}</Text>
@@ -211,93 +219,97 @@ export default function WorkoutScreen() {
               key={`${round}-${exercise.id}`}
               entering={FadeInDown.duration(ENTER_MS).delay(index * STAGGER_MS)}
               exiting={FadeOut.duration(EXIT_MS)}
-              layout={LinearTransition.duration(ENTER_MS)}
-              style={[styles.card, exercise.id === currentId && styles.cardCurrent]}>
-              <View style={isComplete && styles.dimmed}>
-                <View style={styles.cardHeader}>
-                  <Text style={styles.group}>
-                    {index + 1} · {GROUP_LABEL[exercise.group]}
-                  </Text>
-                  {!isStarted && (
+              layout={LinearTransition.duration(ENTER_MS)}>
+              <SwipeToSwap enabled={!isStarted} onSwap={() => swap(index)}>
+                <View style={[styles.card, exercise.id === currentId && styles.cardCurrent]}>
+                  <View style={isComplete && styles.dimmed}>
+                    <View style={styles.cardHeader}>
+                      <Text style={styles.group}>
+                        {index + 1} · {GROUP_LABEL[exercise.group]}
+                      </Text>
+                      {!isStarted && (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Swap ${exercise.name} for another exercise`}
+                          hitSlop={12}
+                          onPress={() => swap(index)}
+                          style={({ pressed }) => [styles.swap, pressed && styles.pressed]}>
+                          <Text style={styles.swapLabel}>Swap</Text>
+                        </Pressable>
+                      )}
+                    </View>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Swap ${exercise.name} for another exercise`}
-                      hitSlop={12}
-                      onPress={() => swap(index)}
-                      style={({ pressed }) => [styles.swap, pressed && styles.pressed]}>
-                      <Text style={styles.swapLabel}>Swap</Text>
+                      accessibilityLabel={`${exercise.name}, ${sets} sets of ${target}. Open instructions.`}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/exercise/[id]',
+                          params: { id: exercise.id, sets: String(sets) },
+                        })
+                      }
+                      style={({ pressed }) => pressed && styles.pressed}>
+                      <Text style={styles.name}>{exercise.name}</Text>
+                      <View style={styles.numbers}>
+                        <Text style={styles.big}>{sets}</Text>
+                        <Text style={styles.unit}>sets</Text>
+                        <Text style={styles.times}>×</Text>
+                        <Text style={styles.big}>{target}</Text>
+                        {exercise.unit === 'reps' && <Text style={styles.unit}>reps</Text>}
+                      </View>
                     </Pressable>
-                  )}
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${exercise.name}, ${sets} sets of ${target}. Open instructions.`}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/exercise/[id]',
-                      params: { id: exercise.id, sets: String(sets) },
-                    })
-                  }
-                  style={({ pressed }) => pressed && styles.pressed}>
-                  <Text style={styles.name}>{exercise.name}</Text>
-                  <View style={styles.numbers}>
-                    <Text style={styles.big}>{sets}</Text>
-                    <Text style={styles.unit}>sets</Text>
-                    <Text style={styles.times}>×</Text>
-                    <Text style={styles.big}>{target}</Text>
-                    {exercise.unit === 'reps' && <Text style={styles.unit}>reps</Text>}
+                    <View style={styles.restRow}>
+                      <RestPill
+                        seconds={restSeconds}
+                        endsAt={rest?.exerciseId === exercise.id ? rest.endsAt : undefined}
+                        onClear={() => setRest(undefined)}
+                      />
+                      {!isStarted && <Text style={styles.rest}>Tap for how-to</Text>}
+                    </View>
+                    {isStarted && (
+                      <SetCircles
+                        exerciseName={exercise.name}
+                        reps={done}
+                        unit={exercise.unit}
+                        onToggle={(setIndex) => toggleSet(exercise, setIndex)}
+                      />
+                    )}
+                    <RepsRow exercise={exercise} />
+                    <WeightRow exercise={exercise} compact={isStarted} />
                   </View>
-                </Pressable>
-                <View style={styles.restRow}>
-                  <RestPill
-                    seconds={restSeconds}
-                    endsAt={rest?.exerciseId === exercise.id ? rest.endsAt : undefined}
-                    onClear={() => setRest(undefined)}
-                  />
-                  {!isStarted && <Text style={styles.rest}>Tap for how-to</Text>}
                 </View>
-                {isStarted && (
-                  <SetCircles
-                    exerciseName={exercise.name}
-                    reps={done}
-                    unit={exercise.unit}
-                    onToggle={(setIndex) => toggleSet(exercise, setIndex)}
-                  />
-                )}
-                <RepsRow exercise={exercise} />
-                <WeightRow exercise={exercise} compact={isStarted} />
-              </View>
+              </SwipeToSwap>
             </Animated.View>
           );
         })}
 
-        <Animated.View style={[styles.actions, revealStyle]}>
-          {isStarted ? (
-            <PrimaryButton
-              label={
-                completedSets === 0
-                  ? 'Tick a set to finish'
-                  : `Finish workout · ${completedSets} of ${totalSets} sets`
-              }
-              disabled={completedSets === 0}
-              onPress={finish}
-            />
-          ) : (
-            <>
-              <PrimaryButton label="Start workout" onPress={start} />
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setPlan(generatePlan(EXERCISES, request));
-                  setRound(round + 1);
-                }}
-                style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
-                <Text style={styles.secondaryLabel}>Shuffle all</Text>
-              </Pressable>
-            </>
-          )}
-        </Animated.View>
+        {!isStarted && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setPlan(generatePlan(EXERCISES, request));
+              setRound(round + 1);
+            }}
+            style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
+            <Text style={styles.secondaryLabel}>Shuffle all</Text>
+          </Pressable>
+        )}
       </Animated.ScrollView>
+
+      <ScreenFooter>
+        {isStarted ? (
+          <PrimaryButton
+            label={
+              completedSets === 0
+                ? 'Tick a set to finish'
+                : `Finish workout · ${completedSets} of ${totalSets} sets`
+            }
+            disabled={completedSets === 0}
+            onPress={completedSets < totalSets ? confirmFinish : finish}
+          />
+        ) : (
+          <PrimaryButton label="Start workout" onPress={start} />
+        )}
+      </ScreenFooter>
     </View>
   );
 }
@@ -309,6 +321,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: Spacing.md,
+    paddingBottom: Spacing.md,
     gap: Spacing.md,
   },
   title: {
@@ -407,10 +420,6 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     marginTop: Spacing.sm,
   },
-  actions: {
-    gap: Spacing.sm,
-    marginTop: Spacing.sm,
-  },
   secondary: {
     minHeight: 48,
     alignItems: 'center',
@@ -421,5 +430,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-
 });
