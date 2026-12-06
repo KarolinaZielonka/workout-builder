@@ -8,7 +8,7 @@ import { BodyMap } from '@/components/body-map';
 import { EffortRating } from '@/components/effort-rating';
 import { PrimaryButton } from '@/components/primary-button';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { getExercise, GROUP_LABEL } from '@/data/exercises';
+import { getExercise, groupsTitle } from '@/data/exercises';
 import { useFigure } from '@/lib/figure';
 import { durationMinutes, formatDay } from '@/lib/format';
 import { useHistory, type SavedWorkout } from '@/lib/history';
@@ -43,7 +43,7 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
     (slug) => !primarySlugs.has(slug),
   );
 
-  const title = record.groups.map((group) => GROUP_LABEL[group]).join(' · ');
+  const title = groupsTitle(record.groups);
   const minutes = durationMinutes(record);
   const setsDone = rows.reduce((total, row) => total + row.setsDone, 0);
   const setsPlanned = rows.reduce((total, row) => total + row.setsPlanned, 0);

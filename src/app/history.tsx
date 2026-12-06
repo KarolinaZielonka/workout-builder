@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EFFORT_LABELS } from '@/constants/effort';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { GROUP_LABEL } from '@/data/exercises';
+import { groupsTitle } from '@/data/exercises';
 import { durationMinutes, formatDay } from '@/lib/format';
 import { useHistory, type SavedWorkout } from '@/lib/history';
 
@@ -58,7 +58,7 @@ export default function HistoryScreen() {
         ListFooterComponent={<View style={{ height: insets.bottom + Spacing.lg }} />}
         renderSectionHeader={({ section }) => <Text style={styles.month}>{section.month}</Text>}
         renderItem={({ item: workout }) => {
-          const name = workout.groups.map((group) => GROUP_LABEL[group]).join(' · ');
+          const name = groupsTitle(workout.groups);
           const effort = workout.effort ? ` · ${EFFORT_LABELS[workout.effort - 1]}` : '';
           return (
             <Swipeable

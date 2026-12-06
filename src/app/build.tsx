@@ -16,7 +16,12 @@ import {
   type SelectableEquipment,
 } from '@/data/exercises';
 import { useFigure } from '@/lib/figure';
-import { DEFAULT_EXERCISES, MAX_EXERCISES, MIN_EXERCISES } from '@/lib/generator';
+import {
+  DEFAULT_EXERCISES,
+  FULL_BODY_GROUPS,
+  MAX_EXERCISES,
+  MIN_EXERCISES,
+} from '@/lib/generator';
 
 const MAX_GROUPS = 3;
 
@@ -29,14 +34,25 @@ export default function BuildScreen() {
   const [selected, setSelected] = useState<GroupId[]>([]);
   const [equipment, setEquipment] = useState<SelectableEquipment[]>(ALL_EQUIPMENT);
   const [count, setCount] = useState(DEFAULT_EXERCISES);
+  const [isFullBody, setIsFullBody] = useState(false);
 
   const toggle = (group: GroupId | undefined) => {
     if (!group) return;
+    if (isFullBody) {
+      setIsFullBody(false);
+      setSelected([group]);
+      return;
+    }
     setSelected((current) => {
       if (current.includes(group)) return current.filter((id) => id !== group);
       if (current.length >= MAX_GROUPS) return current;
       return [...current, group];
     });
+  };
+
+  const toggleFullBody = () => {
+    setSelected([]);
+    setIsFullBody(!isFullBody);
   };
 
   const hasAllEquipment = equipment.length === ALL_EQUIPMENT.length;
@@ -45,11 +61,17 @@ export default function BuildScreen() {
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     );
 
-  const selectedIds = new Set(selected);
+  const groups = isFullBody ? FULL_BODY_GROUPS : selected;
+  const selectedIds = new Set(groups);
   const highlighted = GROUPS.filter((group) => selectedIds.has(group.id)).flatMap(
     (group) => group.slugs,
   );
-  const atLimit = selected.length >= MAX_GROUPS;
+  const atLimit = !isFullBody && selected.length >= MAX_GROUPS;
+  const subtitle = isFullBody
+    ? 'Full body. Tap an area to change.'
+    : atLimit
+      ? 'Three areas. Remove one to change.'
+      : 'Tap up to three areas to train.';
 
   return (
     <View style={styles.screen}>
@@ -57,8 +79,8 @@ export default function BuildScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Build a workout</Text>
-        <Text style={styles.subtitle}>
-          {atLimit ? 'Three areas selected. Remove one to change.' : 'Tap up to three areas to train.'}
+        <Text style={styles.subtitle} numberOfLines={1} adjustsFontSizeToFit>
+          {subtitle}
         </Text>
 
         <View style={styles.card}>
@@ -78,6 +100,15 @@ export default function BuildScreen() {
         </View>
 
         <View style={styles.chips}>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: isFullBody }}
+            onPress={toggleFullBody}
+            style={[styles.chip, isFullBody && styles.chipSelected]}>
+            <Text style={[styles.chipLabel, isFullBody && styles.chipLabelSelected]}>
+              Full body
+            </Text>
+          </Pressable>
           {GROUPS.map((group) => {
             const isSelected = selected.includes(group.id);
             const isDisabled = atLimit && !isSelected;
@@ -135,13 +166,13 @@ export default function BuildScreen() {
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.md }]}>
         <PrimaryButton
-          label={selected.length === 0 ? 'Select an area' : 'Generate workout'}
-          disabled={selected.length === 0}
+          label={groups.length === 0 ? 'Select an area' : 'Generate workout'}
+          disabled={groups.length === 0}
           onPress={() =>
             router.push({
               pathname: '/workout',
               params: {
-                groups: selected.join(','),
+                groups: groups.join(','),
                 equipment: equipment.join(','),
                 count: String(count),
               },

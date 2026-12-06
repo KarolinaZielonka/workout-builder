@@ -16,10 +16,20 @@ type Random = () => number;
 
 const COMPOUND_FIRST: GroupId[] = ['chest', 'back', 'shoulders', 'glutes', 'legs'];
 
+export const FULL_BODY_GROUPS: GroupId[] = [
+  'legs',
+  'back',
+  'chest',
+  'shoulders',
+  'glutes',
+  'core',
+  'arms',
+];
+
 const SECONDS_PER_SET = 40;
 
 export const MIN_EXERCISES = 1;
-export const MAX_EXERCISES = 6;
+export const MAX_EXERCISES = 7;
 export const DEFAULT_EXERCISES = 4;
 
 function isAvailable(exercise: Exercise, equipment: SelectableEquipment[]): boolean {

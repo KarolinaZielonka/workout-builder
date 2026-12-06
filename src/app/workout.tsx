@@ -19,6 +19,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import {
   EXERCISES,
   GROUP_LABEL,
+  groupsTitle,
   isGroupId,
   isSelectableEquipment,
 } from '@/data/exercises';
@@ -128,7 +129,7 @@ export default function WorkoutScreen() {
     setWorkout(workout.map((exercise, position) => (position === index ? replacement : exercise)));
   };
 
-  const groupNames = request.groups.map((group) => GROUP_LABEL[group]).join(' · ');
+  const groupNames = groupsTitle(request.groups);
   const isShort = workout.length < request.count;
 
   const record = workouts.find((item) => item.id === finishedId);

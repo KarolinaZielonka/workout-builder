@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlowBackground } from '@/components/glow-background';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { GROUP_LABEL } from '@/data/exercises';
+import { groupsTitle } from '@/data/exercises';
 import { durationMinutes, formatDay } from '@/lib/format';
 import { useHistory } from '@/lib/history';
 
@@ -74,7 +74,7 @@ export default function HomeScreen() {
                   }
                   style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
                   <Text style={styles.rowName} numberOfLines={1}>
-                    {workout.groups.map((group) => GROUP_LABEL[group]).join(' · ')}
+                    {groupsTitle(workout.groups)}
                   </Text>
                   <Text style={styles.rowDetail}>
                     {formatDay(workout.finishedAt, now)} · {durationMinutes(workout)} min

@@ -43,6 +43,11 @@ export const GROUP_LABEL = Object.fromEntries(
   GROUPS.map((group) => [group.id, group.label]),
 ) as Record<GroupId, string>;
 
+export function groupsTitle(groups: GroupId[]): string {
+  if (groups.length === GROUPS.length) return 'Full body';
+  return groups.map((group) => GROUP_LABEL[group]).join(' · ');
+}
+
 export const EQUIPMENT_OPTIONS: { id: SelectableEquipment; label: string }[] = [
   { id: 'barbell', label: 'Barbell' },
   { id: 'dumbbell', label: 'Dumbbells' },
