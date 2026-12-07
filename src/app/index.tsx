@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlowBackground } from '@/components/glow-background';
+import { ResumeCard } from '@/components/resume-card';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { groupsTitle } from '@/data/exercises';
 import { durationMinutes, formatDay } from '@/lib/format';
@@ -32,19 +33,22 @@ export default function HomeScreen() {
           Let’s{'\n'}move.
         </Text>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Build a workout"
-          onPress={() => router.push('/build')}
-          style={({ pressed }) => [styles.build, pressed && styles.pressed]}>
-          <View style={styles.buildText}>
-            <Text style={styles.buildTitle}>Build a workout</Text>
-            <Text style={styles.buildHint}>Pick body areas and equipment</Text>
-          </View>
-          <View style={styles.buildCircle}>
-            <Text style={styles.buildArrow}>→</Text>
-          </View>
-        </Pressable>
+        <View style={styles.actions}>
+          <ResumeCard />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Build a workout"
+            onPress={() => router.push('/build')}
+            style={({ pressed }) => [styles.build, pressed && styles.pressed]}>
+            <View style={styles.buildText}>
+              <Text style={styles.buildTitle}>Build a workout</Text>
+              <Text style={styles.buildHint}>Pick body areas and equipment</Text>
+            </View>
+            <View style={styles.buildCircle}>
+              <Text style={styles.buildArrow}>→</Text>
+            </View>
+          </Pressable>
+        </View>
 
         <View style={styles.recent}>
           <View style={styles.recentHeader}>
@@ -106,6 +110,9 @@ const styles = StyleSheet.create({
     lineHeight: 82,
     fontWeight: '800',
     letterSpacing: -3,
+  },
+  actions: {
+    gap: Spacing.md,
   },
   build: {
     flexDirection: 'row',

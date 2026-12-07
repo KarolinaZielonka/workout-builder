@@ -16,49 +16,18 @@ import { WorkoutCard } from '@/components/workout-card';
 import { WorkoutProgress } from '@/components/workout-progress';
 import { WorkoutSummary } from '@/components/workout-summary';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import {
-  type Exercise,
-  groupsTitle,
-  isGroupId,
-  isSelectableEquipment,
-} from '@/data/exercises';
+import { type Exercise, groupsTitle } from '@/data/exercises';
 import { formatLoad, formatSets } from '@/lib/format';
-import {
-  DEFAULT_EXERCISES,
-  estimateMinutes,
-  MAX_EXERCISES,
-  MIN_EXERCISES,
-  prescribe,
-  TIME_OPTIONS,
-  type WorkoutRequest,
-} from '@/lib/generator';
+import { estimateMinutes, prescribe } from '@/lib/generator';
 import { useHistory } from '@/lib/history';
 import { useReps } from '@/lib/reps';
 import { useSession } from '@/lib/session';
-import { usePlan } from '@/lib/use-plan';
+import { type PlanParams, usePlan } from '@/lib/use-plan';
 import { startingWeight } from '@/lib/weight-steps';
 import { useWeights } from '@/lib/weights';
 
 function isDone(reps: number | null): reps is number {
   return reps !== null;
-}
-
-function parseRequest(params: {
-  groups?: string;
-  equipment?: string;
-  count?: string;
-  minutes?: string;
-}): WorkoutRequest {
-  const count = Number(params.count);
-  const minutes = Number(params.minutes);
-  return {
-    groups: (params.groups ?? '').split(',').filter(isGroupId),
-    equipment: (params.equipment ?? '').split(',').filter(isSelectableEquipment),
-    count: Number.isInteger(count)
-      ? Math.min(MAX_EXERCISES, Math.max(MIN_EXERCISES, count))
-      : DEFAULT_EXERCISES,
-    minutes: TIME_OPTIONS.includes(minutes) ? minutes : undefined,
-  };
 }
 
 function KeepAwake() {
@@ -98,22 +67,15 @@ function rowSummary(exercise: Exercise, sets: (number | null)[], reps?: number, 
 
 export default function WorkoutScreen() {
   const router = useRouter();
-  const request = parseRequest(
-    useLocalSearchParams<{
-      groups?: string;
-      equipment?: string;
-      count?: string;
-      minutes?: string;
-    }>(),
-  );
-  const { plan, round, swap, shuffle, undoToast, undoSwap, dismissUndo } = usePlan(request);
+  const { request, resumed, plan, round, swap, shuffle, undoToast, undoSwap, dismissUndo } =
+    usePlan(useLocalSearchParams<PlanParams>());
   const { workout } = plan;
   const [finishedId, setFinishedId] = useState<string>();
   const [isConfirmingFinish, setIsConfirmingFinish] = useState(false);
   const { workouts, add } = useHistory();
   const { saved } = useWeights();
   const { saved: savedReps } = useReps();
-  const session = useSession(workout, plan.sets);
+  const session = useSession(plan, request, resumed);
   const { startedAt, repsBySet, rest, hold, focus, completedSets, totalSets } = session;
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
 
@@ -307,11 +269,7 @@ export default function WorkoutScreen() {
       />
 
       <ScreenFooter>
-        <UndoToast
-          toast={undoToast}
-          onUndo={undoSwap}
-          onDismiss={dismissUndo}
-        />
+        <UndoToast toast={undoToast} onUndo={undoSwap} onDismiss={dismissUndo} />
         <PrimaryButton label={footerLabel} onPress={pressFooter} />
       </ScreenFooter>
     </View>

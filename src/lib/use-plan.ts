@@ -1,12 +1,56 @@
 import { useState } from 'react';
 
-import { EXERCISES } from '@/data/exercises';
-import { generatePlan, type Plan, swapExercise, type WorkoutRequest } from '@/lib/generator';
+import { EXERCISES, getExercise, isGroupId, isSelectableEquipment } from '@/data/exercises';
+import { type SessionSnapshot, useActiveSession } from '@/lib/active-session';
+import {
+  DEFAULT_EXERCISES,
+  generatePlan,
+  MAX_EXERCISES,
+  MIN_EXERCISES,
+  type Plan,
+  swapExercise,
+  TIME_OPTIONS,
+  type WorkoutRequest,
+} from '@/lib/generator';
+
+export type PlanParams = {
+  groups?: string;
+  equipment?: string;
+  count?: string;
+  minutes?: string;
+  resume?: string;
+};
 
 type Undo = { id: number; previous: Plan; name: string };
 
-export function usePlan(request: WorkoutRequest) {
-  const [plan, setPlan] = useState(() => generatePlan(EXERCISES, request));
+function parseRequest(params: PlanParams): WorkoutRequest {
+  const count = Number(params.count);
+  const minutes = Number(params.minutes);
+  return {
+    groups: (params.groups ?? '').split(',').filter(isGroupId),
+    equipment: (params.equipment ?? '').split(',').filter(isSelectableEquipment),
+    count: Number.isInteger(count)
+      ? Math.min(MAX_EXERCISES, Math.max(MIN_EXERCISES, count))
+      : DEFAULT_EXERCISES,
+    minutes: TIME_OPTIONS.includes(minutes) ? minutes : undefined,
+  };
+}
+
+function restorePlan(resumed: SessionSnapshot): Plan {
+  return {
+    workout: resumed.exerciseIds.map(getExercise).filter((exercise) => exercise !== undefined),
+    sets: resumed.sets,
+    isShort: resumed.isShort,
+  };
+}
+
+export function usePlan(params: PlanParams) {
+  const { snapshot } = useActiveSession();
+  const resumed = params.resume === '1' ? snapshot : undefined;
+  const request = resumed?.request ?? parseRequest(params);
+  const [plan, setPlan] = useState(() =>
+    resumed ? restorePlan(resumed) : generatePlan(EXERCISES, request),
+  );
   const [round, setRound] = useState(0);
   const [undo, setUndo] = useState<Undo>();
 
@@ -35,6 +79,8 @@ export function usePlan(request: WorkoutRequest) {
   };
 
   return {
+    request,
+    resumed,
     plan,
     round,
     swap,

@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 import type { Exercise } from '@/data/exercises';
-import { prescribe } from '@/lib/generator';
+import { type SessionSnapshot, useActiveSession } from '@/lib/active-session';
+import { type Plan, prescribe, type WorkoutRequest } from '@/lib/generator';
+import { prepareRestAlerts } from '@/lib/rest-alert';
 import { useReps } from '@/lib/reps';
+import { useRestAlert } from '@/lib/use-rest-alert';
 
 type Rest = { exerciseId: string; setIndex: number; endsAt: number };
 type Hold = {
@@ -14,15 +17,41 @@ type Hold = {
   endsAt: number;
 };
 
+type Progress = Pick<SessionSnapshot, 'startedAt' | 'repsBySet' | 'rest' | 'openId'>;
+
 const READY_SECONDS = 5;
 
-export function useSession(workout: Exercise[], setsPerExercise: number) {
+function restAlertBody(workout: Exercise[], repsBySet: Progress['repsBySet'], rest?: Rest) {
+  const exercise = workout.find((item) => item.id === rest?.exerciseId);
+  const nextSet = exercise ? repsBySet[exercise.id].indexOf(null) : -1;
+  if (!exercise || nextSet === -1) return 'Time for the next exercise.';
+  return `Set ${nextSet + 1} of ${exercise.name}.`;
+}
+
+export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Progress) {
+  const { workout, sets: setsPerExercise, isShort } = plan;
   const { saved } = useReps();
-  const [startedAt, setStartedAt] = useState<number>();
-  const [repsBySet, setRepsBySet] = useState<Record<string, (number | null)[]>>({});
-  const [rest, setRest] = useState<Rest>();
+  const { save: saveSnapshot, clear: clearSnapshot } = useActiveSession();
+  const [startedAt, setStartedAt] = useState(resumed?.startedAt);
+  const [repsBySet, setRepsBySet] = useState(resumed?.repsBySet ?? {});
+  const [rest, setRest] = useState<Rest | undefined>(resumed?.rest);
   const [hold, setHold] = useState<Hold>();
-  const [openId, setOpenId] = useState<string>();
+  const [openId, setOpenId] = useState(resumed?.openId);
+
+  const persist = useEffectEvent((progress: Progress) =>
+    saveSnapshot({
+      ...progress,
+      request,
+      exerciseIds: workout.map((exercise) => exercise.id),
+      sets: setsPerExercise,
+      isShort,
+    }),
+  );
+  useEffect(() => {
+    if (startedAt !== undefined) persist({ startedAt, repsBySet, rest, openId });
+  }, [startedAt, repsBySet, rest, openId]);
+
+  useRestAlert(rest?.endsAt, restAlertBody(workout, repsBySet, rest));
 
   const allSets = Object.values(repsBySet).flat();
   const currentId = workout.find((exercise) => repsBySet[exercise.id]?.includes(null))?.id;
@@ -38,6 +67,7 @@ export function useSession(workout: Exercise[], setsPerExercise: number) {
       ),
     );
     setStartedAt(Date.now());
+    prepareRestAlerts().catch((error) => console.warn('Could not set up rest alerts', error));
   };
 
   const recordSet = (exerciseId: string, setIndex: number, reps: number | null) => {
@@ -117,8 +147,14 @@ export function useSession(workout: Exercise[], setsPerExercise: number) {
     }
   };
 
-  const stop = () =>
-    startedAt === undefined ? undefined : { startedAt, finishedAt: Date.now() };
+  const stop = () => {
+    if (startedAt === undefined) return undefined;
+    setStartedAt(undefined);
+    setRest(undefined);
+    setHold(undefined);
+    clearSnapshot();
+    return { startedAt, finishedAt: Date.now() };
+  };
 
   return {
     startedAt,
