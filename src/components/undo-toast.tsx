@@ -1,0 +1,76 @@
+import { useEffect, useEffectEvent } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
+
+import { Colors, Radius, Spacing } from '@/constants/theme';
+
+const VISIBLE_MS = 3000;
+
+type Props = {
+  toast?: { id: number; message: string };
+  onUndo: () => void;
+  onDismiss: () => void;
+};
+
+export function UndoToast({ toast, onUndo, onDismiss }: Props) {
+  if (!toast) return null;
+  return <Toast key={toast.id} message={toast.message} onUndo={onUndo} onDismiss={onDismiss} />;
+}
+
+function Toast({ message, onUndo, onDismiss }: Omit<Props, 'toast'> & { message: string }) {
+  const dismiss = useEffectEvent(onDismiss);
+
+  useEffect(() => {
+    const timer = setTimeout(() => dismiss(), VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <Animated.View
+      entering={FadeInDown.duration(200)}
+      exiting={FadeOut.duration(140)}
+      accessibilityLiveRegion="polite"
+      style={styles.toast}>
+      <Text style={styles.message} numberOfLines={1}>
+        {message}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Undo swap"
+        onPress={onUndo}
+        style={({ pressed }) => [styles.undo, pressed && styles.pressed]}>
+        <Text style={styles.undoLabel}>Undo</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  toast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
+    paddingLeft: Spacing.md,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.cardRaised,
+  },
+  message: {
+    flex: 1,
+    color: Colors.text,
+    fontSize: 15,
+  },
+  undo: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.md,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  undoLabel: {
+    color: Colors.accent,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+});

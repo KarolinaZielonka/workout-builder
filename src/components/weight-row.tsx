@@ -51,12 +51,14 @@ export function WeightRow({ exercise, compact = false }: { exercise: Exercise; c
         />
         <GestureDetector gesture={pan} touchAction="pan-y">
           <View style={styles.value}>
-            <Ionicons name="chevron-back" size={14} color={Colors.bodyBorder} />
-            <Text style={[styles.number, draggedKg !== null && styles.numberDragged]}>
-              {shownKg}
-            </Text>
-            <Text style={styles.unit}>kg</Text>
-            <Ionicons name="chevron-forward" size={14} color={Colors.bodyBorder} />
+            <Ionicons name="chevron-back" size={18} color={Colors.textDim} />
+            <View style={styles.amount}>
+              <Text style={[styles.number, draggedKg !== null && styles.numberDragged]}>
+                {shownKg}
+              </Text>
+              <Text style={styles.unit}>kg</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={Colors.textDim} />
           </View>
         </GestureDetector>
         <RoundButton
@@ -99,11 +101,16 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   value: {
-    minWidth: 116,
+    width: 148,
     minHeight: 44,
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: 4,
+  },
+  amount: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
     gap: 4,
   },
   number: {

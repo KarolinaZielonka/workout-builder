@@ -11,12 +11,12 @@ import { ExerciseRow } from '@/components/exercise-row';
 import { PlannedExercise } from '@/components/planned-exercise';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
+import { UndoToast } from '@/components/undo-toast';
 import { WorkoutCard } from '@/components/workout-card';
 import { WorkoutProgress } from '@/components/workout-progress';
 import { WorkoutSummary } from '@/components/workout-summary';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import {
-  EXERCISES,
   type Exercise,
   groupsTitle,
   isGroupId,
@@ -26,17 +26,16 @@ import { formatLoad, formatSets } from '@/lib/format';
 import {
   DEFAULT_EXERCISES,
   estimateMinutes,
-  generatePlan,
   MAX_EXERCISES,
   MIN_EXERCISES,
   prescribe,
-  swapExercise,
   TIME_OPTIONS,
   type WorkoutRequest,
 } from '@/lib/generator';
 import { useHistory } from '@/lib/history';
 import { useReps } from '@/lib/reps';
 import { useSession } from '@/lib/session';
+import { usePlan } from '@/lib/use-plan';
 import { startingWeight } from '@/lib/weight-steps';
 import { useWeights } from '@/lib/weights';
 
@@ -107,9 +106,8 @@ export default function WorkoutScreen() {
       minutes?: string;
     }>(),
   );
-  const [plan, setPlan] = useState(() => generatePlan(EXERCISES, request));
+  const { plan, round, swap, shuffle, undoToast, undoSwap, dismissUndo } = usePlan(request);
   const { workout } = plan;
-  const [round, setRound] = useState(0);
   const [finishedId, setFinishedId] = useState<string>();
   const [isConfirmingFinish, setIsConfirmingFinish] = useState(false);
   const { workouts, add } = useHistory();
@@ -148,6 +146,7 @@ export default function WorkoutScreen() {
 
   const pressFooter = () => {
     if (!isStarted) {
+      dismissUndo();
       session.start();
       scrollRef.current?.scrollTo({ y: 0, animated: true });
     } else if (hold) session.stopHold();
@@ -170,16 +169,6 @@ export default function WorkoutScreen() {
         ? (savedReps[focus.id] ?? prescribe(focus).startingReps)
         : undefined,
   });
-
-  const swap = (index: number) => {
-    const replacement = swapExercise(EXERCISES, workout, index, request.equipment);
-    if (!replacement) return false;
-    setPlan({
-      ...plan,
-      workout: workout.map((exercise, position) => (position === index ? replacement : exercise)),
-    });
-    return true;
-  };
 
   const groupNames = groupsTitle(request.groups);
 
@@ -242,6 +231,7 @@ export default function WorkoutScreen() {
               key={`${round}-${exercise.id}`}
               index={index}
               isFocus={isFocus}
+              isClipped={isStarted}
               onReveal={(y) =>
                 scrollRef.current?.scrollTo({
                   y: index === 0 ? 0 : y - Spacing.md,
@@ -291,10 +281,7 @@ export default function WorkoutScreen() {
         {!isStarted && (
           <Pressable
             accessibilityRole="button"
-            onPress={() => {
-              setPlan(generatePlan(EXERCISES, request));
-              setRound(round + 1);
-            }}
+            onPress={shuffle}
             style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
             <Text style={styles.secondaryLabel}>Shuffle all</Text>
           </Pressable>
@@ -320,6 +307,11 @@ export default function WorkoutScreen() {
       />
 
       <ScreenFooter>
+        <UndoToast
+          toast={undoToast}
+          onUndo={undoSwap}
+          onDismiss={dismissUndo}
+        />
         <PrimaryButton label={footerLabel} onPress={pressFooter} />
       </ScreenFooter>
     </View>

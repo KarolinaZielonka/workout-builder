@@ -1,5 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ExerciseName } from '@/components/exercise-name';
 import { RepsRow } from '@/components/reps-row';
 import { RestPill } from '@/components/rest-pill';
 import { SwipeToSwap } from '@/components/swipe-to-swap';
@@ -7,6 +9,7 @@ import { WeightRow } from '@/components/weight-row';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { type Exercise, GROUP_LABEL } from '@/data/exercises';
 import { prescribe } from '@/lib/generator';
+import { useReps } from '@/lib/reps';
 
 type Props = {
   exercise: Exercise;
@@ -17,7 +20,10 @@ type Props = {
 };
 
 export function PlannedExercise({ exercise, position, sets, onSwap, onHowTo }: Props) {
-  const { target, restSeconds } = prescribe(exercise, sets);
+  const { saved } = useReps();
+  const { restSeconds, startingReps } = prescribe(exercise, sets);
+  const reps = saved[exercise.id] ?? startingReps;
+  const unit = exercise.unit === 'seconds' ? 's' : 'reps';
 
   return (
     <SwipeToSwap enabled onSwap={onSwap}>
@@ -29,29 +35,24 @@ export function PlannedExercise({ exercise, position, sets, onSwap, onHowTo }: P
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Swap ${exercise.name} for another exercise`}
-            hitSlop={12}
             onPress={onSwap}
             style={({ pressed }) => [styles.swap, pressed && styles.pressed]}>
-            <Text style={styles.swapLabel}>Swap</Text>
+            <Ionicons name="swap-horizontal" size={20} color={Colors.textDim} />
           </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${exercise.name}, ${sets} sets of ${target}. Open instructions.`}
-          onPress={onHowTo}
-          style={({ pressed }) => pressed && styles.pressed}>
-          <Text style={styles.name}>{exercise.name}</Text>
-          <View style={styles.numbers}>
-            <Text style={styles.big}>{sets}</Text>
-            <Text style={styles.unit}>sets</Text>
-            <Text style={styles.times}>×</Text>
-            <Text style={styles.big}>{target}</Text>
-            {exercise.unit === 'reps' && <Text style={styles.unit}>reps</Text>}
-          </View>
-        </Pressable>
+        <ExerciseName name={exercise.name} onHowTo={onHowTo} />
+        <View
+          style={styles.numbers}
+          accessible
+          accessibilityLabel={`${sets} sets of ${reps} ${exercise.unit}`}>
+          <Text style={styles.big}>{sets}</Text>
+          <Text style={styles.unit}>sets</Text>
+          <Text style={styles.times}>×</Text>
+          <Text style={styles.big}>{reps}</Text>
+          <Text style={styles.unit}>{unit}</Text>
+        </View>
         <View style={styles.restRow}>
           <RestPill seconds={restSeconds} />
-          <Text style={styles.hint}>Tap for how-to</Text>
         </View>
         <RepsRow exercise={exercise} />
         <WeightRow exercise={exercise} />
@@ -82,28 +83,19 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   swap: {
-    minHeight: 36,
+    width: 44,
+    height: 44,
+    marginVertical: -Spacing.sm,
+    marginRight: -Spacing.sm,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: Spacing.md,
     borderRadius: Radius.pill,
-    backgroundColor: Colors.cardRaised,
-  },
-  swapLabel: {
-    color: Colors.text,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  name: {
-    color: Colors.text,
-    fontSize: 20,
-    fontWeight: '600',
-    marginTop: Spacing.sm,
   },
   numbers: {
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: 6,
-    marginTop: Spacing.md,
+    marginTop: Spacing.sm,
   },
   big: {
     color: Colors.text,
@@ -121,14 +113,8 @@ const styles = StyleSheet.create({
     fontSize: 22,
     marginHorizontal: Spacing.xs,
   },
-  hint: {
-    color: Colors.textDim,
-    fontSize: 14,
-  },
   restRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
     marginTop: Spacing.sm,
   },
 });

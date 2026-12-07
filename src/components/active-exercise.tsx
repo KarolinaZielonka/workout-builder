@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Countdown } from '@/components/countdown';
+import { ExerciseName } from '@/components/exercise-name';
 import { RepsRow } from '@/components/reps-row';
 import { SetCircles } from '@/components/set-circles';
 import { WeightRow } from '@/components/weight-row';
@@ -102,20 +103,10 @@ export function ActiveExercise({
 
   return (
     <View style={styles.card}>
-      <View style={styles.header}>
-        <Text style={styles.group}>
-          {position} · {GROUP_LABEL[exercise.group]}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`How to do ${exercise.name}`}
-          hitSlop={12}
-          onPress={onHowTo}
-          style={({ pressed }) => [styles.howTo, pressed && styles.pressed]}>
-          <Text style={styles.howToLabel}>How to</Text>
-        </Pressable>
-      </View>
-      <Text style={styles.name}>{exercise.name}</Text>
+      <Text style={styles.group}>
+        {position} · {GROUP_LABEL[exercise.group]}
+      </Text>
+      <ExerciseName name={exercise.name} onHowTo={onHowTo} />
       <View style={styles.hero}>
         {timer && (
           <Countdown
@@ -145,6 +136,7 @@ export function ActiveExercise({
       />
       <RepsRow
         exercise={exercise}
+        compact
         recorded={
           editIndex === undefined || editReps === null
             ? undefined
@@ -168,11 +160,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Colors.accent,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   group: {
     color: Colors.textDim,
     fontSize: 13,
@@ -180,30 +167,9 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
-  howTo: {
-    minHeight: 36,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.md,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.cardRaised,
-  },
-  howToLabel: {
-    color: Colors.text,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  name: {
-    color: Colors.text,
-    fontSize: 20,
-    fontWeight: '600',
-    marginTop: Spacing.sm,
-  },
   hero: {
     height: 62,
-    marginTop: Spacing.md,
+    marginTop: Spacing.sm,
   },
   numbers: {
     flexDirection: 'row',
