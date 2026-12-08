@@ -45,16 +45,16 @@ Docs: https://docs.expo.dev/eas/index.md
 Workout Builder: pick up to three body areas and equipment, get a generated workout, track sets and weights, and review saved history. Everything is local to the device; there is no backend and no account.
 
 - **Package manager:** npm (`package-lock.json`). Use `npx`, not `bunx` or `yarn`.
-- **Dark theme only.** Take every colour, spacing and radius from `src/constants/theme.ts`; do not hard-code hex values.
+- **Dark theme only.** Take every colour, spacing and radius from `src/constants/theme.ts`; do not hard-code hex values. The accent colour is the user's choice: read `accent` and `accentDim` from `useAccent()` and apply them inline, never in `StyleSheet.create`. Every preset in `Accents` must stay light enough for `Colors.onAccent` text.
 - **Tests:** none yet. Verify with lint, typecheck and React Doctor.
 
 ### Where things live
 
-- `src/app/` — screens only: `index` (home), `build` (pick areas), `workout` (generated plan and live tracking), `exercise/[id]` (how-to), `summary/[id]`, `history` (form sheet on native, page on web).
+- `src/app/` — screens only: `index` (home), `build` (pick areas), `workout` (generated plan and live tracking), `exercise/[id]` (how-to), `summary/[id]`, `history` and `settings` (form sheets on native, pages on web).
 - `src/components/` — presentational components. A `.web.tsx` sibling replaces a component on web (`body-map.web.tsx`).
 - `src/lib/` — logic and state.
   - `generator.ts` — pure workout generation and set/rep prescriptions. Takes a `random` argument so it stays deterministic under test.
-  - `history.tsx`, `weights.tsx`, `figure.tsx` — one context provider plus its `use…` hook per file, mounted in `src/app/_layout.tsx`.
+  - `history.tsx`, `weights.tsx`, `figure.tsx`, `accent.tsx` — one context provider plus its `use…` hook per file, mounted in `src/app/_layout.tsx`.
   - `session.ts` — `useSession`, the state of a workout in progress: sets done, the open exercise, rest and hold timers.
   - `format.ts`, `weight-steps.ts` — pure helpers.
   - `language.tsx` — `useLanguage`, which returns the chosen language and `t`, the translations for it.

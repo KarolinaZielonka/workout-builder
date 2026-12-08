@@ -8,6 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Colors, Radius } from '@/constants/theme';
+import { useAccent } from '@/lib/accent';
 
 const TICK_MS = 250;
 // iOS buzzes for a fixed 0.4 s per entry and reads the numbers as gaps; Android alternates wait and buzz.
@@ -22,6 +23,7 @@ type Props = {
 };
 
 export function Countdown({ seconds, endsAt, unit, buzzes, onOver }: Props) {
+  const { accent } = useAccent();
   const [now, setNow] = useState(() => Date.now());
   const progress = useSharedValue(0);
   const fillStyle = useAnimatedStyle(() => ({ width: `${progress.get() * 100}%` }));
@@ -58,11 +60,11 @@ export function Countdown({ seconds, endsAt, unit, buzzes, onOver }: Props) {
       accessibilityRole="timer"
       accessibilityLabel={`${secondsLeft} ${unit}`}>
       <View style={styles.numbers}>
-        <Text style={styles.big}>{secondsLeft}</Text>
+        <Text style={[styles.big, { color: accent }]}>{secondsLeft}</Text>
         <Text style={styles.unit}>{unit}</Text>
       </View>
       <View style={styles.track}>
-        <Animated.View style={[styles.fill, fillStyle]} />
+        <Animated.View style={[styles.fill, { backgroundColor: accent }, fillStyle]} />
       </View>
     </View>
   );
@@ -79,7 +81,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   big: {
-    color: Colors.accent,
     fontSize: 40,
     lineHeight: 48,
     fontWeight: '700',
@@ -99,6 +100,5 @@ const styles = StyleSheet.create({
   fill: {
     height: '100%',
     borderRadius: Radius.pill,
-    backgroundColor: Colors.accent,
   },
 });

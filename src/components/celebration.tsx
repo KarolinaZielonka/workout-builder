@@ -2,12 +2,13 @@ import { StyleSheet } from 'react-native';
 import { Confetti } from 'react-native-fast-confetti';
 
 import { Colors } from '@/constants/theme';
-
-const COLORS = [Colors.accent, Colors.accentDim, Colors.text];
+import { useAccent } from '@/lib/accent';
 
 export function Celebration() {
+  const { accent, accentDim } = useAccent();
+
   return (
-    <Confetti autoplay fadeOutOnEnd colors={COLORS} containerStyle={styles.overlay}>
+    <Confetti autoplay fadeOutOnEnd colors={[accent, accentDim, Colors.text]} containerStyle={styles.overlay}>
       <Confetti.Flake size={10} radius={5} />
       <Confetti.Flake width={8} height={14} />
       <Confetti.Flake width={8} height={14} radius={4} />

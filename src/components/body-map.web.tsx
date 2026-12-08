@@ -14,6 +14,7 @@ import {
   type Figure,
 } from '@/components/body-map-layout';
 import { Colors, Spacing } from '@/constants/theme';
+import { useAccent } from '@/lib/accent';
 import { useLanguage } from '@/lib/language';
 
 type Side = (typeof SIDES)[number];
@@ -38,11 +39,12 @@ export function BodyMap({
   maxScale = 0.9,
 }: BodyMapProps) {
   const { t } = useLanguage();
+  const { accent, accentDim } = useAccent();
   const scale = useFigureScale(maxScale);
 
   const fillFor = (slug: Slug | undefined) => {
-    if (slug && primary.includes(slug)) return Colors.accent;
-    if (slug && secondary.includes(slug)) return Colors.accentDim;
+    if (slug && primary.includes(slug)) return accent;
+    if (slug && secondary.includes(slug)) return accentDim;
     return Colors.bodyFill;
   };
 

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useAccent } from '@/lib/accent';
 import { useLanguage } from '@/lib/language';
 
 const VISIBLE_MS = 3000;
@@ -20,6 +21,7 @@ export function UndoToast({ toast, onUndo, onDismiss }: Props) {
 
 function Toast({ message, onUndo, onDismiss }: Omit<Props, 'toast'> & { message: string }) {
   const { t } = useLanguage();
+  const { accent } = useAccent();
   const dismiss = useEffectEvent(onDismiss);
 
   useEffect(() => {
@@ -41,7 +43,7 @@ function Toast({ message, onUndo, onDismiss }: Omit<Props, 'toast'> & { message:
         accessibilityLabel={t.workout.undoSwap}
         onPress={onUndo}
         style={({ pressed }) => [styles.undo, pressed && styles.pressed]}>
-        <Text style={styles.undoLabel}>{t.workout.undo}</Text>
+        <Text style={[styles.undoLabel, { color: accent }]}>{t.workout.undo}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -71,7 +73,6 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   undoLabel: {
-    color: Colors.accent,
     fontSize: 15,
     fontWeight: '700',
   },

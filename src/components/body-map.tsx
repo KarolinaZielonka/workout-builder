@@ -3,6 +3,7 @@ import Body, { type ExtendedBodyPart } from 'react-native-body-highlighter';
 
 import { SIDES, useFigureScale, type BodyMapProps } from '@/components/body-map-layout';
 import { Colors, Spacing } from '@/constants/theme';
+import { useAccent } from '@/lib/accent';
 
 export function BodyMap({
   primary,
@@ -12,10 +13,11 @@ export function BodyMap({
   maxScale = 0.9,
 }: BodyMapProps) {
   const scale = useFigureScale(maxScale);
+  const { accent, accentDim } = useAccent();
 
   const data: ExtendedBodyPart[] = [
-    ...secondary.map((slug) => ({ slug, color: Colors.accentDim })),
-    ...primary.map((slug) => ({ slug, color: Colors.accent })),
+    ...secondary.map((slug) => ({ slug, color: accentDim })),
+    ...primary.map((slug) => ({ slug, color: accent })),
   ];
 
   const handlePress = onPress

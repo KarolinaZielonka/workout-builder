@@ -5,9 +5,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlowBackground } from '@/components/glow-background';
-import { LanguageSwitch } from '@/components/language-switch';
 import { ResumeCard } from '@/components/resume-card';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useAccent } from '@/lib/accent';
 import { durationMinutes, formatDay, groupsTitle } from '@/lib/format';
 import { useHistory } from '@/lib/history';
 import { useLanguage } from '@/lib/language';
@@ -18,6 +18,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { workouts } = useHistory();
+  const { accent } = useAccent();
   const { t } = useLanguage();
   const [now] = useState(() => Date.now());
   const recent = workouts.slice(0, RECENT_COUNT);
@@ -35,9 +36,13 @@ export default function HomeScreen() {
           <Text style={styles.headline} accessibilityRole="header">
             {t.home.headline}
           </Text>
-          <View style={styles.language}>
-            <LanguageSwitch />
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.settings.open}
+            onPress={() => router.push('/settings')}
+            style={({ pressed }) => [styles.settings, pressed && styles.pressed]}>
+            <Ionicons name="settings-outline" size={22} color={Colors.text} />
+          </Pressable>
         </View>
 
         <View style={styles.actions}>
@@ -46,13 +51,17 @@ export default function HomeScreen() {
             accessibilityRole="button"
             accessibilityLabel={t.home.build}
             onPress={() => router.push('/build')}
-            style={({ pressed }) => [styles.build, pressed && styles.pressed]}>
+            style={({ pressed }) => [
+              styles.build,
+              { backgroundColor: accent },
+              pressed && styles.pressed,
+            ]}>
             <View style={styles.buildText}>
               <Text style={styles.buildTitle}>{t.home.build}</Text>
               <Text style={styles.buildHint}>{t.home.buildHint}</Text>
             </View>
             <View style={styles.buildCircle}>
-              <Text style={styles.buildArrow}>→</Text>
+              <Text style={[styles.buildArrow, { color: accent }]}>→</Text>
             </View>
           </Pressable>
         </View>
@@ -116,10 +125,16 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: -3,
   },
-  language: {
+  settings: {
     position: 'absolute',
     top: -Spacing.lg,
     right: 0,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.cardRaised,
   },
   actions: {
     gap: Spacing.md,
@@ -132,7 +147,6 @@ const styles = StyleSheet.create({
     paddingLeft: Spacing.lg,
     paddingRight: Spacing.md,
     borderRadius: Radius.card,
-    backgroundColor: Colors.accent,
   },
   pressed: {
     opacity: 0.8,
@@ -160,7 +174,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.onAccent,
   },
   buildArrow: {
-    color: Colors.accent,
     fontSize: 26,
     fontWeight: '700',
     lineHeight: 30,

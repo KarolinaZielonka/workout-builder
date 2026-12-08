@@ -6,12 +6,14 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { RoundButton } from '@/components/round-button';
 import { Colors, Spacing } from '@/constants/theme';
 import type { Exercise } from '@/data/exercises';
+import { useAccent } from '@/lib/accent';
 import { useLanguage } from '@/lib/language';
 import { dragWeight, startingWeight, stepWeight } from '@/lib/weight-steps';
 import { useWeights } from '@/lib/weights';
 
 export function WeightRow({ exercise, compact = false }: { exercise: Exercise; compact?: boolean }) {
   const { t } = useLanguage();
+  const { accent } = useAccent();
   const { saved, save } = useWeights();
   const [draggedKg, setDraggedKg] = useState<number | null>(null);
   const start = startingWeight(exercise);
@@ -55,7 +57,7 @@ export function WeightRow({ exercise, compact = false }: { exercise: Exercise; c
           <View style={styles.value}>
             <Ionicons name="chevron-back" size={18} color={Colors.textDim} />
             <View style={styles.amount}>
-              <Text style={[styles.number, draggedKg !== null && styles.numberDragged]}>
+              <Text style={[styles.number, draggedKg !== null && { color: accent }]}>
                 {t.decimal(shownKg)}
               </Text>
               <Text style={styles.unit}>kg</Text>
@@ -119,9 +121,6 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
-  },
-  numberDragged: {
-    color: Colors.accent,
   },
   unit: {
     color: Colors.textDim,

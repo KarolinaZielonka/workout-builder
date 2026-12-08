@@ -14,6 +14,7 @@ import {
   type GroupId,
   type SelectableEquipment,
 } from '@/data/exercises';
+import { useAccent } from '@/lib/accent';
 import { useFigure } from '@/lib/figure';
 import {
   DEFAULT_EXERCISES,
@@ -33,7 +34,9 @@ const LENGTH_MODES: LengthMode[] = ['count', 'minutes'];
 
 export default function BuildScreen() {
   const router = useRouter();
-  const { figure, setFigure } = useFigure();
+  const { figure } = useFigure();
+  const { accent } = useAccent();
+  const selectedStyle = { backgroundColor: accent };
   const { t } = useLanguage();
   const [selected, setSelected] = useState<GroupId[]>([]);
   const [equipment, setEquipment] = useState<SelectableEquipment[]>(ALL_EQUIPMENT);
@@ -93,14 +96,6 @@ export default function BuildScreen() {
             figure={figure}
             onPress={(slug) => toggle(groupForSlug(slug))}
           />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.build.switchFigure}
-            hitSlop={8}
-            onPress={() => setFigure(figure === 'female' ? 'male' : 'female')}
-            style={({ pressed }) => [styles.figureSwitch, pressed && styles.pressed]}>
-            <Text style={styles.figureSwitchLabel}>⇄</Text>
-          </Pressable>
         </View>
 
         <View style={styles.chips}>
@@ -108,7 +103,7 @@ export default function BuildScreen() {
             accessibilityRole="checkbox"
             accessibilityState={{ checked: isFullBody }}
             onPress={toggleFullBody}
-            style={[styles.chip, isFullBody && styles.chipSelected]}>
+            style={[styles.chip, isFullBody && selectedStyle]}>
             <Text style={[styles.chipLabel, isFullBody && styles.chipLabelSelected]}>
               {t.fullBody}
             </Text>
@@ -125,7 +120,7 @@ export default function BuildScreen() {
                 onPress={() => toggle(group.id)}
                 style={[
                   styles.chip,
-                  isSelected && styles.chipSelected,
+                  isSelected && selectedStyle,
                   isDisabled && styles.chipDisabled,
                 ]}>
                 <Text style={[styles.chipLabel, isSelected && styles.chipLabelSelected]}>
@@ -193,7 +188,7 @@ export default function BuildScreen() {
                   accessibilityState={{ selected: isSelected }}
                   accessibilityLabel={`${option} ${t.minutes(option)}`}
                   onPress={() => setMinutes(option)}
-                  style={[styles.timeChip, isSelected && styles.chipSelected]}>
+                  style={[styles.timeChip, isSelected && selectedStyle]}>
                   <Text style={[styles.chipLabel, isSelected && styles.chipLabelSelected]}>
                     {option} min
                   </Text>
@@ -273,22 +268,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.lg,
     paddingHorizontal: Spacing.md,
   },
-  figureSwitch: {
-    position: 'absolute',
-    top: Spacing.md,
-    right: Spacing.md,
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.cardRaised,
-  },
-  figureSwitchLabel: {
-    color: Colors.text,
-    fontSize: 20,
-    lineHeight: 24,
-  },
   pressed: {
     opacity: 0.7,
   },
@@ -304,9 +283,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     borderRadius: Radius.pill,
     backgroundColor: Colors.card,
-  },
-  chipSelected: {
-    backgroundColor: Colors.accent,
   },
   chipDisabled: {
     opacity: 0.4,

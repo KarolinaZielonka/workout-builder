@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BodyMap } from '@/components/body-map';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { getExercise, imageUrls } from '@/data/exercises';
+import { useAccent } from '@/lib/accent';
 import { useFigure } from '@/lib/figure';
 import { DEFAULT_SETS, prescribe } from '@/lib/generator';
 import { useLanguage } from '@/lib/language';
@@ -13,6 +14,7 @@ import { useLanguage } from '@/lib/language';
 export default function ExerciseScreen() {
   const insets = useSafeAreaInsets();
   const { figure } = useFigure();
+  const { accent, accentDim } = useAccent();
   const { t } = useLanguage();
   const { id, sets: setsParam } = useLocalSearchParams<{ id: string; sets?: string }>();
   const exercise = getExercise(id);
@@ -56,9 +58,9 @@ export default function ExerciseScreen() {
           maxScale={0.7}
         />
         <View style={styles.legend}>
-          <LegendItem color={Colors.accent} label={t.exercise.mainMuscles} />
+          <LegendItem color={accent} label={t.exercise.mainMuscles} />
           {exercise.secondary.length > 0 && (
-            <LegendItem color={Colors.accentDim} label={t.exercise.helpingMuscles} />
+            <LegendItem color={accentDim} label={t.exercise.helpingMuscles} />
           )}
         </View>
       </View>
@@ -89,7 +91,7 @@ export default function ExerciseScreen() {
           <View style={styles.card}>
             {exercise.instructions.map((step, index) => (
               <View key={step} style={styles.step}>
-                <Text style={styles.stepNumber}>{index + 1}</Text>
+                <Text style={[styles.stepNumber, { color: accent }]}>{index + 1}</Text>
                 <Text style={styles.stepText}>{step}</Text>
               </View>
             ))}
@@ -225,7 +227,6 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   stepNumber: {
-    color: Colors.accent,
     fontSize: 16,
     fontWeight: '700',
     width: 20,

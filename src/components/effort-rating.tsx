@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useAccent } from '@/lib/accent';
 import { useLanguage } from '@/lib/language';
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
 
 export function EffortRating({ value, onChange }: Props) {
   const { t } = useLanguage();
+  const { accent } = useAccent();
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -31,7 +33,7 @@ export function EffortRating({ value, onChange }: Props) {
               onPress={() => onChange(level)}
               style={({ pressed }) => [
                 styles.option,
-                selected && styles.optionSelected,
+                selected && { backgroundColor: accent },
                 pressed && styles.pressed,
               ]}>
               <Text style={[styles.number, selected && styles.numberSelected]}>{level}</Text>
@@ -73,9 +75,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: Radius.pill,
     backgroundColor: Colors.cardRaised,
-  },
-  optionSelected: {
-    backgroundColor: Colors.accent,
   },
   pressed: {
     opacity: 0.7,

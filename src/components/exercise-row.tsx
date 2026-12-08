@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useAccent } from '@/lib/accent';
 import { useLanguage } from '@/lib/language';
 
 type Props = {
@@ -14,6 +15,7 @@ type Props = {
 
 export function ExerciseRow({ position, name, summary, isComplete, onPress }: Props) {
   const { t } = useLanguage();
+  const { accent } = useAccent();
   return (
     <Pressable
       accessibilityRole="button"
@@ -22,7 +24,7 @@ export function ExerciseRow({ position, name, summary, isComplete, onPress }: Pr
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.badge}>
         {isComplete ? (
-          <Ionicons name="checkmark" size={18} color={Colors.accent} />
+          <Ionicons name="checkmark" size={18} color={accent} />
         ) : (
           <Text style={styles.position}>{position}</Text>
         )}

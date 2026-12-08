@@ -8,6 +8,7 @@ import { WeightRow } from '@/components/weight-row';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import type { Exercise } from '@/data/exercises';
 import type { Translations } from '@/i18n/en';
+import { useAccent } from '@/lib/accent';
 import { formatLoad, formatSets } from '@/lib/format';
 import { prescribe } from '@/lib/generator';
 import { useLanguage } from '@/lib/language';
@@ -89,6 +90,7 @@ export function ActiveExercise({
   onHowTo,
 }: Props) {
   const { t } = useLanguage();
+  const { accent } = useAccent();
   const { saved: savedReps } = useReps();
   const { saved: savedKg } = useWeights();
   const { restSeconds, startingReps } = prescribe(exercise);
@@ -119,7 +121,7 @@ export function ActiveExercise({
   });
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { borderColor: accent }]}>
       <Text style={styles.group}>
         {position} · {t.group[exercise.group]}
       </Text>
@@ -175,7 +177,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     padding: Spacing.lg,
     borderWidth: 1.5,
-    borderColor: Colors.accent,
   },
   group: {
     color: Colors.textDim,

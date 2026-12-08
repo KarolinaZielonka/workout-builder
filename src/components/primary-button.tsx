@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useAccent } from '@/lib/accent';
 
 type Props = {
   label: string;
@@ -9,6 +10,8 @@ type Props = {
 };
 
 export function PrimaryButton({ label, onPress, disabled = false }: Props) {
+  const { accent } = useAccent();
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -17,6 +20,7 @@ export function PrimaryButton({ label, onPress, disabled = false }: Props) {
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        { backgroundColor: accent },
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}>
@@ -31,7 +35,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.pill,
-    backgroundColor: Colors.accent,
     paddingHorizontal: Spacing.lg,
   },
   disabled: {

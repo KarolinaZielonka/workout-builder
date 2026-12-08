@@ -1,3 +1,4 @@
+import type { AccentId } from '@/constants/theme';
 import type { EquipmentClass, GroupId, SelectableEquipment } from '@/data/exercises';
 
 type Named = { id: string; name: string };
@@ -56,6 +57,24 @@ export const en = {
   load: (value: number, unit: Unit) => (unit === 'seconds' ? `${value} s` : `${value} reps`),
   repsShort: 'reps',
   body: (side: 'front' | 'back') => `Body, ${side}`,
+  settings: {
+    title: 'Settings',
+    open: 'Open settings',
+    figure: 'Body figure',
+    female: 'Female',
+    male: 'Male',
+    colour: 'Colour',
+    colours: {
+      pink: 'Pink',
+      coral: 'Coral',
+      yellow: 'Yellow',
+      green: 'Green',
+      turquoise: 'Turquoise',
+      blue: 'Blue',
+      purple: 'Purple',
+      silver: 'Silver',
+    } satisfies Record<AccentId, string>,
+  },
   home: {
     headline: 'Let’s\nmove.',
     build: 'Build a workout',
@@ -79,7 +98,6 @@ export const en = {
     fullBodyHint: 'Full body. Tap an area to change.',
     limitHint: 'Three areas. Remove one to change.',
     pickHint: 'Tap up to three areas to train.',
-    switchFigure: 'Switch body figure',
     equipment: 'Equipment',
     all: 'All',
     bodyweightOnly: 'Bodyweight exercises only.',

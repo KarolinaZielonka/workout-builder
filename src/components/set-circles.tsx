@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useAccent } from '@/lib/accent';
 import { useLanguage } from '@/lib/language';
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
 
 export function SetCircles({ exerciseName, reps, unit, onToggle }: Props) {
   const { t } = useLanguage();
+  const { accent } = useAccent();
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{t.setCircles.label}</Text>
@@ -31,7 +33,7 @@ export function SetCircles({ exerciseName, reps, unit, onToggle }: Props) {
             onPress={() => onToggle(index)}
             style={({ pressed }) => [
               styles.circle,
-              isDone && styles.circleDone,
+              isDone && { borderColor: accent, backgroundColor: accent },
               pressed && styles.pressed,
             ]}>
             <Text style={[styles.number, isDone && styles.numberDone]}>{value ?? index + 1}</Text>
@@ -68,10 +70,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     borderWidth: 1.5,
     borderColor: Colors.textDim,
-  },
-  circleDone: {
-    borderColor: Colors.accent,
-    backgroundColor: Colors.accent,
   },
   pressed: {
     opacity: 0.7,

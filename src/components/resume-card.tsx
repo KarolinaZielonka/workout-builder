@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ConfirmSheet } from '@/components/confirm-sheet';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useAccent } from '@/lib/accent';
 import { useActiveSession } from '@/lib/active-session';
 import { groupsTitle } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
@@ -12,6 +13,7 @@ export function ResumeCard() {
   const router = useRouter();
   const { snapshot, clear } = useActiveSession();
   const { t } = useLanguage();
+  const { accent } = useAccent();
   const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
 
   if (!snapshot) return null;
@@ -21,8 +23,8 @@ export function ResumeCard() {
   const title = groupsTitle(t, snapshot.request.groups);
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.label}>{t.resume.inProgress}</Text>
+    <View style={[styles.card, { borderColor: accent }]}>
+      <Text style={[styles.label, { color: accent }]}>{t.resume.inProgress}</Text>
       <Text style={styles.title} numberOfLines={1}>
         {title}
       </Text>
@@ -32,7 +34,11 @@ export function ResumeCard() {
           accessibilityRole="button"
           accessibilityLabel={t.resume.resumeWorkout(title)}
           onPress={() => router.push({ pathname: '/workout', params: { resume: '1' } })}
-          style={({ pressed }) => [styles.resume, pressed && styles.pressed]}>
+          style={({ pressed }) => [
+            styles.resume,
+            { backgroundColor: accent },
+            pressed && styles.pressed,
+          ]}>
           <Text style={styles.resumeLabel}>{t.resume.resume}</Text>
         </Pressable>
         <Pressable
@@ -65,11 +71,9 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
     borderRadius: Radius.card,
     borderWidth: 1.5,
-    borderColor: Colors.accent,
     backgroundColor: Colors.card,
   },
   label: {
-    color: Colors.accent,
     fontSize: 13,
     fontWeight: '600',
     textTransform: 'uppercase',
@@ -96,7 +100,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.lg,
     borderRadius: Radius.pill,
-    backgroundColor: Colors.accent,
   },
   resumeLabel: {
     color: Colors.onAccent,
