@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useLanguage } from '@/lib/language';
 
 type Props = {
   exerciseName: string;
@@ -10,9 +11,10 @@ type Props = {
 };
 
 export function SetCircles({ exerciseName, reps, unit, onToggle }: Props) {
+  const { t } = useLanguage();
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>Sets</Text>
+      <Text style={styles.label}>{t.setCircles.label}</Text>
       {reps.map((value, index) => {
         const isDone = value !== null;
         return (
@@ -20,7 +22,11 @@ export function SetCircles({ exerciseName, reps, unit, onToggle }: Props) {
             key={index}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: isDone }}
-            accessibilityLabel={`${exerciseName}, set ${index + 1}${isDone ? `, ${value} ${unit}` : ''}`}
+            accessibilityLabel={
+              isDone
+                ? t.setCircles.setDone(exerciseName, index + 1, value, unit)
+                : t.setCircles.set(exerciseName, index + 1)
+            }
             hitSlop={4}
             onPress={() => onToggle(index)}
             style={({ pressed }) => [

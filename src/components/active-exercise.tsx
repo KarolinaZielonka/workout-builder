@@ -6,9 +6,11 @@ import { RepsRow } from '@/components/reps-row';
 import { SetCircles } from '@/components/set-circles';
 import { WeightRow } from '@/components/weight-row';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { type Exercise, GROUP_LABEL } from '@/data/exercises';
+import type { Exercise } from '@/data/exercises';
+import type { Translations } from '@/i18n/en';
 import { formatLoad, formatSets } from '@/lib/format';
 import { prescribe } from '@/lib/generator';
+import { useLanguage } from '@/lib/language';
 import { useReps } from '@/lib/reps';
 import { startingWeight } from '@/lib/weight-steps';
 import { useWeights } from '@/lib/weights';
@@ -19,7 +21,7 @@ type Props = {
   sets: (number | null)[];
   rest?: { setIndex: number; endsAt: number };
   hold?: { phase: 'ready' | 'hold'; total: number; endsAt: number };
-  nextExerciseName?: string;
+  nextExercise?: Exercise;
   onToggleSet: (setIndex: number) => void;
   onChangeReps: (setIndex: number, reps: number) => void;
   onRestOver: () => void;
@@ -27,37 +29,49 @@ type Props = {
   onHowTo: () => void;
 };
 
-function describe(state: {
-  holdPhase?: 'ready' | 'hold';
-  setCount: number;
-  load: string;
-  restSeconds: number;
-  isResting: boolean;
-  nextSet?: number;
-  nextExerciseName?: string;
-  done: string;
-}): string {
-  if (state.holdPhase === 'ready') return 'Get into position';
-  if (state.holdPhase === 'hold') return `Set ${state.nextSet} of ${state.setCount}`;
+function describe(
+  t: Translations,
+  state: {
+    holdPhase?: 'ready' | 'hold';
+    setCount: number;
+    load: string;
+    restSeconds: number;
+    isResting: boolean;
+    nextSet?: number;
+    nextExercise?: Exercise;
+    done: string;
+  },
+): string {
+  if (state.holdPhase === 'ready') return t.active.getReady;
   if (state.nextSet === undefined) {
-    return state.isResting && state.nextExerciseName ? `Next: ${state.nextExerciseName}` : state.done;
+    return state.isResting && state.nextExercise
+      ? t.active.nextExercise(t.exerciseName(state.nextExercise))
+      : state.done;
   }
+  if (state.holdPhase === 'hold') return t.active.setOf(state.nextSet, state.setCount);
   return state.isResting
-    ? `Next: set ${state.nextSet} · ${state.load}`
-    : `${state.load} · rest ${state.restSeconds} s`;
+    ? t.active.nextSet(state.nextSet, state.load)
+    : t.active.loadAndRest(state.load, state.restSeconds);
 }
 
-function timerFor(hold: Props['hold'], rest: Props['rest'], restSeconds: number) {
+function timerFor(
+  t: Translations,
+  hold: Props['hold'],
+  rest: Props['rest'],
+  restSeconds: number,
+) {
   if (hold) {
     const isReady = hold.phase === 'ready';
     return {
       seconds: hold.total,
       endsAt: hold.endsAt,
-      unit: isReady ? 's to get ready' : 's hold',
+      unit: isReady ? t.active.readyUnit : t.active.holdUnit,
       buzzes: isReady ? (1 as const) : (2 as const),
     };
   }
-  if (rest) return { seconds: restSeconds, endsAt: rest.endsAt, unit: 's rest', buzzes: 2 as const };
+  if (rest) {
+    return { seconds: restSeconds, endsAt: rest.endsAt, unit: t.active.restUnit, buzzes: 2 as const };
+  }
   return undefined;
 }
 
@@ -67,17 +81,20 @@ export function ActiveExercise({
   sets,
   rest,
   hold,
-  nextExerciseName,
+  nextExercise,
   onToggleSet,
   onChangeReps,
   onRestOver,
   onHoldOver,
   onHowTo,
 }: Props) {
+  const { t } = useLanguage();
   const { saved: savedReps } = useReps();
   const { saved: savedKg } = useWeights();
   const { restSeconds, startingReps } = prescribe(exercise);
+  const name = t.exerciseName(exercise);
   const load = formatLoad(
+    t,
     savedReps[exercise.id] ?? startingReps,
     exercise.unit,
     savedKg[exercise.id] ?? startingWeight(exercise),
@@ -86,15 +103,15 @@ export function ActiveExercise({
   const isComplete = nextIndex === -1;
   const editIndex = rest?.setIndex ?? (isComplete ? sets.length - 1 : undefined);
   const editReps = editIndex === undefined ? null : sets[editIndex];
-  const timer = timerFor(hold, rest, restSeconds);
-  const detail = describe({
+  const timer = timerFor(t, hold, rest, restSeconds);
+  const detail = describe(t, {
     holdPhase: hold?.phase,
     setCount: sets.length,
     load,
     restSeconds,
     isResting: rest !== undefined,
     nextSet: isComplete ? undefined : nextIndex + 1,
-    nextExerciseName,
+    nextExercise,
     done: formatSets(
       sets.filter((value) => value !== null),
       exercise.unit,
@@ -104,9 +121,9 @@ export function ActiveExercise({
   return (
     <View style={styles.card}>
       <Text style={styles.group}>
-        {position} · {GROUP_LABEL[exercise.group]}
+        {position} · {t.group[exercise.group]}
       </Text>
-      <ExerciseName name={exercise.name} onHowTo={onHowTo} />
+      <ExerciseName name={name} onHowTo={onHowTo} />
       <View style={styles.hero}>
         {timer && (
           <Countdown
@@ -120,8 +137,8 @@ export function ActiveExercise({
         )}
         {!timer && (
           <View style={styles.numbers}>
-            <Text style={styles.big}>{isComplete ? 'Done' : `Set ${nextIndex + 1}`}</Text>
-            {!isComplete && <Text style={styles.unit}>of {sets.length}</Text>}
+            <Text style={styles.big}>{isComplete ? t.done : t.active.set(nextIndex + 1)}</Text>
+            {!isComplete && <Text style={styles.unit}>{t.ofTotal(sets.length)}</Text>}
           </View>
         )}
       </View>
@@ -129,7 +146,7 @@ export function ActiveExercise({
         {detail}
       </Text>
       <SetCircles
-        exerciseName={exercise.name}
+        exerciseName={name}
         reps={sets}
         unit={exercise.unit}
         onToggle={onToggleSet}

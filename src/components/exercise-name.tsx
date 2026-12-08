@@ -2,12 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
+import { useLanguage } from '@/lib/language';
 
 export function ExerciseName({ name, onHowTo }: { name: string; onHowTo: () => void }) {
+  const { t } = useLanguage();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}. How to do it.`}
+      accessibilityLabel={t.exercise.howToLabel(name)}
       onPress={onHowTo}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <Text style={styles.name}>{name}</Text>

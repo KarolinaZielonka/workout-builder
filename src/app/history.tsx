@@ -5,24 +5,23 @@ import { Platform, Pressable, SectionList, StyleSheet, Text, View } from 'react-
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EFFORT_LABELS } from '@/constants/effort';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { groupsTitle } from '@/data/exercises';
-import { durationMinutes, formatDay } from '@/lib/format';
+import type { Translations } from '@/i18n/en';
+import { durationMinutes, formatDay, formatMonth, groupsTitle } from '@/lib/format';
 import { useHistory, type SavedWorkout } from '@/lib/history';
+import { useLanguage } from '@/lib/language';
 
 const DELETE_WIDTH = 80;
 const IS_SHEET = Platform.OS !== 'web';
 const SURFACE = IS_SHEET ? Colors.card : Colors.background;
 
-function monthLabel(timestamp: number): string {
-  return new Date(timestamp).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-}
-
-function groupByMonth(workouts: SavedWorkout[]): { month: string; data: SavedWorkout[] }[] {
+function groupByMonth(
+  t: Translations,
+  workouts: SavedWorkout[],
+): { month: string; data: SavedWorkout[] }[] {
   const sections: { month: string; data: SavedWorkout[] }[] = [];
   for (const workout of workouts) {
-    const month = monthLabel(workout.finishedAt);
+    const month = formatMonth(t, workout.finishedAt);
     const last = sections.at(-1);
     if (last?.month === month) last.data.push(workout);
     else sections.push({ month, data: [workout] });
@@ -34,18 +33,19 @@ export default function HistoryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { workouts, remove } = useHistory();
+  const { t } = useLanguage();
   const [now] = useState(() => Date.now());
-  const sections = groupByMonth(workouts);
+  const sections = groupByMonth(t, workouts);
 
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
         {IS_SHEET && <View style={styles.grabber} />}
         <Text style={styles.title} accessibilityRole="header">
-          History
+          {t.home.history}
         </Text>
         <Text style={styles.hint}>
-          {workouts.length === 0 ? 'No workouts yet.' : 'Swipe a workout left to delete it.'}
+          {workouts.length === 0 ? t.history.empty : t.history.swipeHint}
         </Text>
       </View>
 
@@ -58,8 +58,8 @@ export default function HistoryScreen() {
         ListFooterComponent={<View style={{ height: insets.bottom + Spacing.lg }} />}
         renderSectionHeader={({ section }) => <Text style={styles.month}>{section.month}</Text>}
         renderItem={({ item: workout }) => {
-          const name = groupsTitle(workout.groups);
-          const effort = workout.effort ? ` · ${EFFORT_LABELS[workout.effort - 1]}` : '';
+          const name = groupsTitle(t, workout.groups);
+          const effort = workout.effort ? ` · ${t.effort[workout.effort - 1]}` : '';
           return (
             <Swipeable
               friction={2}
@@ -68,7 +68,7 @@ export default function HistoryScreen() {
               renderRightActions={() => (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Delete ${name} workout`}
+                  accessibilityLabel={t.history.deleteWorkout(name)}
                   onPress={() => remove(workout.id)}
                   style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
                   <Ionicons name="trash-outline" size={22} color={Colors.text} />
@@ -76,14 +76,14 @@ export default function HistoryScreen() {
               )}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityHint="Opens the workout summary. Swipe left to delete."
+                accessibilityHint={t.history.rowHint}
                 onPress={() => router.push({ pathname: '/summary/[id]', params: { id: workout.id } })}
                 style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
                 <Text style={styles.rowName} numberOfLines={1}>
                   {name}
                 </Text>
                 <Text style={styles.rowDetail}>
-                  {formatDay(workout.finishedAt, now)} · {durationMinutes(workout)} min
+                  {formatDay(t, workout.finishedAt, now)} · {durationMinutes(workout)} min
                   {effort}
                 </Text>
               </Pressable>

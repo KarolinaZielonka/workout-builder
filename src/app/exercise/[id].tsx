@@ -5,22 +5,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BodyMap } from '@/components/body-map';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { EQUIPMENT_LABEL, getExercise, GROUP_LABEL, imageUrls } from '@/data/exercises';
+import { getExercise, imageUrls } from '@/data/exercises';
 import { useFigure } from '@/lib/figure';
 import { DEFAULT_SETS, prescribe } from '@/lib/generator';
-
-const FRAME_LABELS = ['Start', 'End'];
+import { useLanguage } from '@/lib/language';
 
 export default function ExerciseScreen() {
   const insets = useSafeAreaInsets();
   const { figure } = useFigure();
+  const { t } = useLanguage();
   const { id, sets: setsParam } = useLocalSearchParams<{ id: string; sets?: string }>();
   const exercise = getExercise(id);
 
   if (!exercise) {
     return (
       <View style={styles.missing}>
-        <Text style={styles.subtitle}>This exercise is no longer available.</Text>
+        <Text style={styles.subtitle}>{t.exercise.missing}</Text>
       </View>
     );
   }
@@ -31,20 +31,21 @@ export default function ExerciseScreen() {
     Number.isInteger(plannedSets) && plannedSets > 0 ? plannedSets : DEFAULT_SETS,
   );
   const frames = imageUrls(exercise);
+  const name = t.exerciseName(exercise);
 
   return (
     <ScrollView
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}
       showsVerticalScrollIndicator={false}>
-      <Text style={styles.title}>{exercise.name}</Text>
+      <Text style={styles.title}>{name}</Text>
       <Text style={styles.subtitle}>
-        {GROUP_LABEL[exercise.group]} · {EQUIPMENT_LABEL[exercise.equipment]}
+        {t.group[exercise.group]} · {t.equipment[exercise.equipment]}
       </Text>
 
       <View style={styles.stats}>
-        <Stat value={String(sets)} label="sets" />
-        <Stat value={target} label={exercise.unit === 'reps' ? 'reps' : 'hold'} />
-        <Stat value={`${restSeconds} s`} label="rest" />
+        <Stat value={String(sets)} label={t.sets(sets)} />
+        <Stat value={target} label={t.exercise.targetLabel(exercise.unit)} />
+        <Stat value={`${restSeconds} s`} label={t.exercise.rest} />
       </View>
 
       <View style={styles.card}>
@@ -55,9 +56,9 @@ export default function ExerciseScreen() {
           maxScale={0.7}
         />
         <View style={styles.legend}>
-          <LegendItem color={Colors.accent} label="Main muscles" />
+          <LegendItem color={Colors.accent} label={t.exercise.mainMuscles} />
           {exercise.secondary.length > 0 && (
-            <LegendItem color={Colors.accentDim} label="Helping muscles" />
+            <LegendItem color={Colors.accentDim} label={t.exercise.helpingMuscles} />
           )}
         </View>
       </View>
@@ -71,9 +72,9 @@ export default function ExerciseScreen() {
                 style={styles.image}
                 contentFit="cover"
                 transition={150}
-                accessibilityLabel={`${exercise.name}, ${FRAME_LABELS[index] ?? 'position'}`}
+                accessibilityLabel={`${name}, ${t.exercise.frames[index] ?? t.exercise.position}`}
               />
-              <Text style={styles.frameLabel}>{FRAME_LABELS[index] ?? `Step ${index + 1}`}</Text>
+              <Text style={styles.frameLabel}>{t.exercise.frames[index] ?? t.exercise.step(index + 1)}</Text>
             </View>
           ))}
         </View>
@@ -81,7 +82,10 @@ export default function ExerciseScreen() {
 
       {exercise.instructions.length > 0 && (
         <>
-          <Text style={styles.sectionLabel}>How to do it</Text>
+          <Text style={styles.sectionLabel}>{t.exercise.howTo}</Text>
+          {t.exercise.instructionsNote !== '' && (
+            <Text style={styles.note}>{t.exercise.instructionsNote}</Text>
+          )}
           <View style={styles.card}>
             {exercise.instructions.map((step, index) => (
               <View key={step} style={styles.step}>
@@ -163,6 +167,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     padding: Spacing.lg,
     gap: Spacing.md,
+  },
+  note: {
+    color: Colors.textDim,
+    fontSize: 13,
+    marginTop: -Spacing.sm,
   },
   legend: {
     flexDirection: 'row',

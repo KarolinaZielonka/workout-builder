@@ -38,6 +38,12 @@
             "imageWidth": 248
           }
         }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": ["en", "pl"]
+        }
       ]
     ],
     "experiments": {

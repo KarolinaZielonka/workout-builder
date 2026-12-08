@@ -4,17 +4,19 @@ import { StyleSheet, Text, View } from 'react-native';
 import { WorkoutSummary } from '@/components/workout-summary';
 import { Colors, Spacing } from '@/constants/theme';
 import { useHistory } from '@/lib/history';
+import { useLanguage } from '@/lib/language';
 
 export default function SavedSummaryScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { workouts } = useHistory();
+  const { t } = useLanguage();
   const record = workouts.find((workout) => workout.id === id);
 
   if (!record) {
     return (
       <View style={styles.missing}>
-        <Text style={styles.missingText}>This workout is no longer saved.</Text>
+        <Text style={styles.missingText}>{t.summary.missing}</Text>
       </View>
     );
   }

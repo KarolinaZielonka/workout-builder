@@ -14,6 +14,7 @@ import {
   type Figure,
 } from '@/components/body-map-layout';
 import { Colors, Spacing } from '@/constants/theme';
+import { useLanguage } from '@/lib/language';
 
 type Side = (typeof SIDES)[number];
 
@@ -36,6 +37,7 @@ export function BodyMap({
   onPress,
   maxScale = 0.9,
 }: BodyMapProps) {
+  const { t } = useLanguage();
   const scale = useFigureScale(maxScale);
 
   const fillFor = (slug: Slug | undefined) => {
@@ -52,7 +54,7 @@ export function BodyMap({
           <svg
             key={side}
             role="img"
-            aria-label={`Body, ${side}`}
+            aria-label={t.body(side)}
             viewBox={viewBox}
             width={FIGURE_WIDTH * scale}
             height={FIGURE_HEIGHT * scale}>

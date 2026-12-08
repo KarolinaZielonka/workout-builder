@@ -4,6 +4,7 @@ import { RoundButton } from '@/components/round-button';
 import { Colors, Spacing } from '@/constants/theme';
 import type { Exercise } from '@/data/exercises';
 import { prescribe } from '@/lib/generator';
+import { useLanguage } from '@/lib/language';
 import { useReps } from '@/lib/reps';
 import { stepReps } from '@/lib/reps-steps';
 
@@ -14,16 +15,17 @@ type Props = {
 };
 
 export function RepsRow({ exercise, compact = false, recorded }: Props) {
+  const { t } = useLanguage();
   const { saved, save } = useReps();
   const { target, startingReps } = prescribe(exercise);
   const value = recorded?.reps ?? saved[exercise.id] ?? startingReps;
   const change = (next: number) => (recorded ? recorded.onChange(next) : save(exercise.id, next));
   const lower = stepReps(exercise, value, -1);
   const higher = stepReps(exercise, value, 1);
-  const isTimed = exercise.unit === 'seconds';
-  const unit = isTimed ? 'seconds' : 'reps';
-  const title = isTimed ? 'Seconds' : 'Reps';
-  const label = recorded ? `Set ${recorded.setNumber} ${unit}` : title;
+  const { unit } = exercise;
+  const isTimed = unit === 'seconds';
+  const name = t.exerciseName(exercise);
+  const label = recorded ? t.reps.recordedLabel(recorded.setNumber, unit) : t.reps.label(unit);
 
   return (
     <View style={styles.container}>
@@ -32,14 +34,14 @@ export function RepsRow({ exercise, compact = false, recorded }: Props) {
         accessibilityRole="adjustable"
         accessibilityLabel={
           recorded
-            ? `${title} done in set ${recorded.setNumber} of ${exercise.name}`
-            : `${title} per set for ${exercise.name}`
+            ? t.reps.doneIn(unit, recorded.setNumber, name)
+            : t.reps.perSet(unit, name)
         }
-        accessibilityValue={{ text: `${value} ${unit}` }}>
+        accessibilityValue={{ text: t.amount(value, unit) }}>
         <Text style={styles.label}>{label}</Text>
         <RoundButton
           symbol="−"
-          label={`Lower to ${lower} ${unit}`}
+          label={t.reps.lowerTo(lower, unit)}
           disabled={lower === value}
           onPress={() => change(lower)}
         />
@@ -51,16 +53,13 @@ export function RepsRow({ exercise, compact = false, recorded }: Props) {
         </View>
         <RoundButton
           symbol="+"
-          label={`Raise to ${higher} ${unit}`}
+          label={t.reps.raiseTo(higher, unit)}
           disabled={higher === value}
           onPress={() => change(higher)}
         />
       </View>
       {!compact && !recorded && (
-        <Text style={styles.caption}>
-          Aim for {target}
-          {isTimed ? '' : ' reps'}.
-        </Text>
+        <Text style={styles.caption}>{t.reps.aim(target, unit)}</Text>
       )}
     </View>
   );

@@ -12,6 +12,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Colors, Spacing } from '@/constants/theme';
+import { useLanguage } from '@/lib/language';
 
 const THRESHOLD_RATIO = 0.33;
 const FLICK_VELOCITY = -800;
@@ -24,6 +25,7 @@ type Props = {
 };
 
 export function SwipeToSwap({ enabled, onSwap, children }: Props) {
+  const { t } = useLanguage();
   const { width } = useWindowDimensions();
   const threshold = width * THRESHOLD_RATIO;
   const translateX = useSharedValue(0);
@@ -75,7 +77,7 @@ export function SwipeToSwap({ enabled, onSwap, children }: Props) {
     <View>
       <Animated.View style={[styles.hint, hintStyle]} pointerEvents="none">
         <Ionicons name="swap-horizontal" size={22} color={Colors.text} />
-        <Text style={styles.hintLabel}>Swap</Text>
+        <Text style={styles.hintLabel}>{t.workout.swap}</Text>
       </Animated.View>
       <GestureDetector gesture={pan} touchAction="pan-y">
         <Animated.View style={cardStyle}>{children}</Animated.View>

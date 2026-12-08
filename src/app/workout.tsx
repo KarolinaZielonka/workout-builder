@@ -16,10 +16,12 @@ import { WorkoutCard } from '@/components/workout-card';
 import { WorkoutProgress } from '@/components/workout-progress';
 import { WorkoutSummary } from '@/components/workout-summary';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { type Exercise, groupsTitle } from '@/data/exercises';
-import { formatLoad, formatSets } from '@/lib/format';
+import type { Exercise } from '@/data/exercises';
+import type { Translations } from '@/i18n/en';
+import { formatLoad, formatSets, groupsTitle } from '@/lib/format';
 import { estimateMinutes, prescribe } from '@/lib/generator';
 import { useHistory } from '@/lib/history';
+import { useLanguage } from '@/lib/language';
 import { useReps } from '@/lib/reps';
 import { useSession } from '@/lib/session';
 import { type PlanParams, usePlan } from '@/lib/use-plan';
@@ -35,29 +37,39 @@ function KeepAwake() {
   return null;
 }
 
-function footerLabelFor(state: {
-  isStarted: boolean;
-  holdPhase?: 'ready' | 'hold';
-  isResting: boolean;
-  isAllDone: boolean;
-  nextSet: number;
-  holdSeconds?: number;
-}): string {
-  if (!state.isStarted) return 'Start workout';
-  if (state.holdPhase) return state.holdPhase === 'ready' ? 'Cancel' : 'Stop';
-  if (state.isResting) return 'Skip rest';
-  if (state.isAllDone) return 'Finish workout';
-  if (state.nextSet === -1) return 'Back to next exercise';
+function footerLabelFor(
+  t: Translations,
+  state: {
+    isStarted: boolean;
+    holdPhase?: 'ready' | 'hold';
+    isResting: boolean;
+    isAllDone: boolean;
+    nextSet: number;
+    holdSeconds?: number;
+  },
+): string {
+  if (!state.isStarted) return t.workout.start;
+  if (state.holdPhase) return state.holdPhase === 'ready' ? t.workout.cancel : t.workout.stop;
+  if (state.isResting) return t.workout.skipRest;
+  if (state.isAllDone) return t.workout.finish;
+  if (state.nextSet === -1) return t.workout.backToNext;
   return state.holdSeconds === undefined
-    ? `Done · set ${state.nextSet + 1}`
-    : `Start · set ${state.nextSet + 1} · ${state.holdSeconds} s`;
+    ? t.workout.doneSet(state.nextSet + 1)
+    : t.workout.startHold(state.nextSet + 1, state.holdSeconds);
 }
 
-function rowSummary(exercise: Exercise, sets: (number | null)[], reps?: number, kg?: number) {
+function rowSummary(
+  t: Translations,
+  exercise: Exercise,
+  sets: (number | null)[],
+  reps?: number,
+  kg?: number,
+) {
   const done = sets.filter(isDone);
   if (done.length === sets.length) return formatSets(done, exercise.unit);
-  if (done.length > 0) return `${done.length} of ${sets.length} sets`;
+  if (done.length > 0) return t.setsOf(done.length, sets.length);
   const load = formatLoad(
+    t,
     reps ?? prescribe(exercise).startingReps,
     exercise.unit,
     kg ?? startingWeight(exercise),
@@ -67,6 +79,7 @@ function rowSummary(exercise: Exercise, sets: (number | null)[], reps?: number, 
 
 export default function WorkoutScreen() {
   const router = useRouter();
+  const { t } = useLanguage();
   const { request, resumed, plan, round, swap, shuffle, undoToast, undoSwap, dismissUndo } =
     usePlan(useLocalSearchParams<PlanParams>());
   const { workout } = plan;
@@ -120,7 +133,7 @@ export default function WorkoutScreen() {
     } else session.open(undefined);
   };
 
-  const footerLabel = footerLabelFor({
+  const footerLabel = footerLabelFor(t, {
     isStarted,
     holdPhase: hold?.phase,
     isResting: rest !== undefined,
@@ -132,7 +145,7 @@ export default function WorkoutScreen() {
         : undefined,
   });
 
-  const groupNames = groupsTitle(request.groups);
+  const groupNames = groupsTitle(t, request.groups);
 
   const record = workouts.find((item) => item.id === finishedId);
   if (record) {
@@ -167,17 +180,13 @@ export default function WorkoutScreen() {
           <>
             <Text style={styles.title}>{groupNames}</Text>
             <Text style={styles.subtitle}>
-              {workout.length} {workout.length === 1 ? 'exercise' : 'exercises'} · about{' '}
-              {estimateMinutes(workout, plan.sets)} min
+              {t.workout.about(workout.length, estimateMinutes(workout, plan.sets))}
             </Text>
           </>
         )}
 
         {plan.isShort && (
-          <Text style={styles.notice}>
-            Only {workout.length} matching {workout.length === 1 ? 'exercise' : 'exercises'} for
-            this equipment. Add more equipment or another area for a full workout.
-          </Text>
+          <Text style={styles.notice}>{t.workout.shortNotice(workout.length)}</Text>
         )}
 
         {workout.map((exercise, index) => {
@@ -203,14 +212,13 @@ export default function WorkoutScreen() {
               {isFocus && (
                 <ActiveExercise
                   exercise={exercise}
-                  position={`${index + 1} of ${workout.length}`}
+                  position={t.of(index + 1, workout.length)}
                   sets={sets}
                   rest={rest?.exerciseId === exercise.id ? rest : undefined}
                   hold={hold?.exerciseId === exercise.id ? hold : undefined}
-                  nextExerciseName={
-                    workout.find((other) => other !== exercise && repsBySet[other.id]?.includes(null))
-                      ?.name
-                  }
+                  nextExercise={workout.find(
+                    (other) => other !== exercise && repsBySet[other.id]?.includes(null),
+                  )}
                   onToggleSet={(setIndex) => session.toggleSet(exercise, setIndex)}
                   onChangeReps={(setIndex, reps) => session.changeReps(exercise.id, setIndex, reps)}
                   onRestOver={session.endRest}
@@ -221,8 +229,8 @@ export default function WorkoutScreen() {
               {isStarted && !isFocus && (
                 <ExerciseRow
                   position={index + 1}
-                  name={exercise.name}
-                  summary={rowSummary(exercise, sets, savedReps[exercise.id], saved[exercise.id])}
+                  name={t.exerciseName(exercise)}
+                  summary={rowSummary(t, exercise, sets, savedReps[exercise.id], saved[exercise.id])}
                   isComplete={sets.every(isDone)}
                   onPress={() => session.open(exercise.id)}
                 />
@@ -245,7 +253,7 @@ export default function WorkoutScreen() {
             accessibilityRole="button"
             onPress={shuffle}
             style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
-            <Text style={styles.secondaryLabel}>Shuffle all</Text>
+            <Text style={styles.secondaryLabel}>{t.workout.shuffle}</Text>
           </Pressable>
         )}
         {completedSets > 0 && completedSets < totalSets && (
@@ -253,17 +261,17 @@ export default function WorkoutScreen() {
             accessibilityRole="button"
             onPress={() => setIsConfirmingFinish(true)}
             style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
-            <Text style={styles.secondaryLabel}>Finish early</Text>
+            <Text style={styles.secondaryLabel}>{t.workout.finishEarly}</Text>
           </Pressable>
         )}
       </Animated.ScrollView>
 
       <ConfirmSheet
         visible={isConfirmingFinish}
-        title="Finish early?"
-        message={`You have done ${completedSets} of ${totalSets} sets.`}
-        confirmLabel="Finish workout"
-        cancelLabel="Keep going"
+        title={t.workout.finishEarlyTitle}
+        message={t.workout.finishEarlyMessage(completedSets, totalSets)}
+        confirmLabel={t.workout.finish}
+        cancelLabel={t.workout.keepGoing}
         onConfirm={finish}
         onCancel={() => setIsConfirmingFinish(false)}
       />

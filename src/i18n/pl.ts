@@ -1,0 +1,224 @@
+import type { Translations } from './en';
+import names from './exercise-names.pl.json';
+
+type Unit = 'reps' | 'seconds';
+
+const exerciseNames: Record<string, string> = names;
+
+const count = (value: number, one: string, few: string, many: string) => {
+  if (value === 1) return one;
+  const units = value % 10;
+  const tens = value % 100;
+  return units >= 2 && units <= 4 && (tens < 12 || tens > 14) ? few : many;
+};
+
+const decimal = (value: number) => String(value).replace('.', ',');
+
+const sets = (value: number) => count(value, 'seria', 'serie', 'serii');
+const exercises = (value: number) => count(value, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń');
+
+const amount = (value: number, unit: Unit) =>
+  `${value} ${
+    unit === 'seconds'
+      ? count(value, 'sekunda', 'sekundy', 'sekund')
+      : count(value, 'powtórzenie', 'powtórzenia', 'powtórzeń')
+  }`;
+
+const amountGenitive = (value: number, unit: Unit) =>
+  `${value} ${
+    unit === 'seconds'
+      ? value === 1
+        ? 'sekundy'
+        : 'sekund'
+      : value === 1
+        ? 'powtórzenia'
+        : 'powtórzeń'
+  }`;
+
+const kilograms = (kg: number) =>
+  `${decimal(kg)} ${Number.isInteger(kg) ? count(kg, 'kilogram', 'kilogramy', 'kilogramów') : 'kilograma'}`;
+
+const kilogramsGenitive = (kg: number) =>
+  `${decimal(kg)} ${kg === 1 || !Number.isInteger(kg) ? 'kilograma' : 'kilogramów'}`;
+
+const title = (unit: Unit) => (unit === 'seconds' ? 'Sekundy' : 'Powtórzenia');
+
+export const pl: Translations = {
+  locale: 'pl-PL',
+  languageLabel: 'Język',
+  exerciseName: (exercise) => exerciseNames[exercise.id] ?? exercise.name,
+  decimal,
+  kg: (value) => `${decimal(value)} kg`,
+  group: {
+    chest: 'Klatka',
+    back: 'Plecy',
+    shoulders: 'Barki',
+    arms: 'Ręce',
+    core: 'Brzuch',
+    glutes: 'Pośladki',
+    legs: 'Nogi',
+  },
+  fullBody: 'Całe ciało',
+  equipmentOption: {
+    barbell: 'Sztanga',
+    dumbbell: 'Hantle',
+    kettlebell: 'Kettlebell',
+    cable: 'Wyciągi',
+    machine: 'Maszyny',
+  },
+  equipment: {
+    barbell: 'Sztanga',
+    dumbbell: 'Hantle',
+    kettlebell: 'Kettlebell',
+    cable: 'Wyciąg',
+    machine: 'Maszyna',
+    bodyweight: 'Ciężar ciała',
+  },
+  effort: ['Bardzo lekko', 'Lekko', 'Średnio', 'Ciężko', 'Bardzo ciężko'],
+  today: 'Dzisiaj',
+  yesterday: 'Wczoraj',
+  done: 'Gotowe',
+  of: (part, total) => `${part} z ${total}`,
+  ofTotal: (total) => `z ${total}`,
+  setsOf: (done, total) => `${done} z ${total} serii`,
+  setsDone: (done, total) => `Wykonano ${done} z ${total} serii`,
+  exercises,
+  minutes: (value) => count(value, 'minuta', 'minuty', 'minut'),
+  sets,
+  amount,
+  load: (value, unit) => (unit === 'seconds' ? `${value} s` : `${value} powt.`),
+  repsShort: 'powt.',
+  body: (side) => `Ciało, ${side === 'front' ? 'przód' : 'tył'}`,
+  home: {
+    headline: 'Do\ndzieła.',
+    build: 'Ułóż trening',
+    buildHint: 'Wybierz partie ciała i sprzęt',
+    recent: 'Ostatnie',
+    history: 'Historia',
+    openHistory: 'Otwórz historię',
+    empty: 'Nie masz jeszcze treningów. Tutaj pojawią się ukończone treningi.',
+  },
+  resume: {
+    inProgress: 'Trening w toku',
+    resume: 'Wznów',
+    resumeWorkout: (name) => `Wznów trening: ${name}`,
+    discard: 'Porzuć',
+    discardWorkout: (name) => `Porzuć trening: ${name}`,
+    discardTitle: 'Porzucić trening?',
+    discardMessage: (done) => `Wykonane serie (${done}) nie zostaną zapisane.`,
+    keep: 'Zostaw',
+  },
+  build: {
+    fullBodyHint: 'Całe ciało. Dotknij partii, aby zmienić.',
+    limitHint: 'Trzy partie. Usuń jedną, aby zmienić.',
+    pickHint: 'Wybierz do trzech partii ciała.',
+    switchFigure: 'Zmień sylwetkę',
+    equipment: 'Sprzęt',
+    all: 'Wszystko',
+    bodyweightOnly: 'Tylko ćwiczenia z ciężarem ciała.',
+    bodyweightIncluded: 'Ćwiczenia z ciężarem ciała są zawsze uwzględniane.',
+    length: 'Długość',
+    byExercises: 'Ćwiczenia',
+    byTime: 'Czas',
+    oneFewer: (value) => `O jedno mniej, ${value}`,
+    oneMore: (value) => `O jedno więcej, ${value}`,
+    selectArea: 'Wybierz partię ciała',
+    generate: 'Generuj trening',
+  },
+  history: {
+    empty: 'Brak treningów.',
+    swipeHint: 'Przesuń trening w lewo, aby go usunąć.',
+    deleteWorkout: (name) => `Usuń trening: ${name}`,
+    rowHint: 'Otwiera podsumowanie treningu. Przesuń w lewo, aby usunąć.',
+  },
+  summary: {
+    missing: 'Ten trening nie jest już zapisany.',
+    finished: 'Trening ukończony',
+    setsDoneLabel: 'wykonanych serii',
+    skipped: 'Pominięto',
+    effortQuestion: 'Jak ciężko było?',
+    tapToRate: 'Dotknij, aby ocenić',
+  },
+  workout: {
+    start: 'Rozpocznij trening',
+    cancel: 'Anuluj',
+    stop: 'Stop',
+    skipRest: 'Pomiń przerwę',
+    finish: 'Zakończ trening',
+    backToNext: 'Wróć do następnego ćwiczenia',
+    doneSet: (set) => `Gotowe · seria ${set}`,
+    startHold: (set, seconds) => `Start · seria ${set} · ${seconds} s`,
+    about: (value, minutes) => `${value} ${exercises(value)} · około ${minutes} min`,
+    shortNotice: (value) =>
+      `Tylko ${value} ${count(value, 'pasujące ćwiczenie', 'pasujące ćwiczenia', 'pasujących ćwiczeń')} dla tego sprzętu. Dodaj więcej sprzętu lub kolejną partię ciała, aby uzyskać pełny trening.`,
+    shuffle: 'Wylosuj ponownie',
+    finishEarly: 'Zakończ wcześniej',
+    finishEarlyTitle: 'Zakończyć wcześniej?',
+    finishEarlyMessage: (done, total) => `Masz za sobą ${done} z ${total} serii.`,
+    keepGoing: 'Ćwicz dalej',
+    swap: 'Zamień',
+    swapExercise: (name) => `Zamień ${name} na inne ćwiczenie`,
+    swappedFor: (name) => `Zamieniono na: ${name}`,
+    undo: 'Cofnij',
+    undoSwap: 'Cofnij zamianę',
+    setsOfReps: (value, reps, unit) => `${value} ${sets(value)} po ${amount(reps, unit)}`,
+    rest: 'Przerwa',
+    time: 'Czas treningu',
+    openRow: (name, isComplete, summary) =>
+      `${name}, ${isComplete ? 'gotowe, ' : ''}${summary}. Otwórz.`,
+  },
+  active: {
+    getReady: 'Przyjmij pozycję',
+    set: (set) => `Seria ${set}`,
+    setOf: (set, total) => `Seria ${set} z ${total}`,
+    nextExercise: (name) => `Następne: ${name}`,
+    nextSet: (set, load) => `Następna: seria ${set} · ${load}`,
+    loadAndRest: (load, seconds) => `${load} · przerwa ${seconds} s`,
+    readyUnit: 's na przygotowanie',
+    holdUnit: 's utrzymania',
+    restUnit: 's przerwy',
+  },
+  exercise: {
+    missing: 'To ćwiczenie nie jest już dostępne.',
+    targetLabel: (unit) => (unit === 'seconds' ? 'utrzymanie' : 'powtórzeń'),
+    rest: 'przerwa',
+    mainMuscles: 'Główne mięśnie',
+    helpingMuscles: 'Mięśnie pomocnicze',
+    frames: ['Start', 'Koniec'],
+    position: 'pozycja',
+    step: (step) => `Krok ${step}`,
+    howTo: 'Jak wykonać',
+    howToLabel: (name) => `${name}. Jak wykonać.`,
+    instructionsNote: 'Instrukcje są na razie dostępne tylko po angielsku.',
+  },
+  reps: {
+    label: (unit) => (unit === 'seconds' ? 'Sekundy' : 'Powt.'),
+    recordedLabel: (set, unit) => `Seria ${set} ${unit === 'seconds' ? 's' : 'powt.'}`,
+    doneIn: (unit, set, name) => `${title(unit)} wykonane w serii ${set}, ${name}`,
+    perSet: (unit, name) => `${title(unit)} na serię, ${name}`,
+    lowerTo: (value, unit) => `Zmniejsz do ${amountGenitive(value, unit)}`,
+    raiseTo: (value, unit) => `Zwiększ do ${amountGenitive(value, unit)}`,
+    aim: (target, unit) => `Celuj w ${target}${unit === 'seconds' ? '' : ' powtórzeń'}.`,
+  },
+  setCircles: {
+    label: 'Serie',
+    set: (name, set) => `${name}, seria ${set}`,
+    setDone: (name, set, value, unit) => `${name}, seria ${set}, ${amount(value, unit)}`,
+  },
+  weight: {
+    label: 'Ciężar',
+    forExercise: (name) => `Ciężar, ${name}`,
+    value: kilograms,
+    lowerTo: (kg) => `Zmniejsz ciężar do ${kilogramsGenitive(kg)}`,
+    raiseTo: (kg) => `Zwiększ ciężar do ${kilogramsGenitive(kg)}`,
+    suggested: 'Sugerowany ciężar na początek. Dopasuj go do siebie.',
+    saved: 'Zapisano na następny raz.',
+    perDumbbell: 'Na jeden hantel.',
+  },
+  alert: {
+    channel: 'Czas przerwy',
+    title: 'Koniec przerwy',
+    nextExercise: 'Czas na następne ćwiczenie.',
+    nextSet: (set, name) => `Seria ${set}: ${name}.`,
+  },
+};

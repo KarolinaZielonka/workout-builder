@@ -8,10 +8,11 @@ import { EffortRating } from '@/components/effort-rating';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { getExercise, groupsTitle } from '@/data/exercises';
+import { getExercise } from '@/data/exercises';
 import { useFigure } from '@/lib/figure';
-import { durationMinutes, formatDay, formatSets } from '@/lib/format';
+import { durationMinutes, formatDay, formatSets, groupsTitle } from '@/lib/format';
 import { useHistory, type SavedWorkout } from '@/lib/history';
+import { useLanguage } from '@/lib/language';
 import { useCountUp } from '@/lib/use-count-up';
 
 type Props = {
@@ -28,6 +29,7 @@ const ROWS_DELAY_MS = 450;
 
 export function WorkoutSummary({ record, onDone, animate = true }: Props) {
   const { figure } = useFigure();
+  const { t } = useLanguage();
   const { setEffort } = useHistory();
   const [now] = useState(() => Date.now());
 
@@ -42,7 +44,7 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
     (slug) => !primarySlugs.has(slug),
   );
 
-  const title = groupsTitle(record.groups);
+  const title = groupsTitle(t, record.groups);
   const minutes = durationMinutes(record);
   const setsDone = rows.reduce((total, row) => total + row.setsDone, 0);
   const setsPlanned = rows.reduce((total, row) => total + row.setsPlanned, 0);
@@ -52,20 +54,20 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>{animate ? 'Workout finished' : title}</Text>
-        <Text style={styles.subtitle}>{animate ? title : formatDay(record.finishedAt, now)}</Text>
+        <Text style={styles.title}>{animate ? t.summary.finished : title}</Text>
+        <Text style={styles.subtitle}>{animate ? title : formatDay(t, record.finishedAt, now)}</Text>
 
         <View style={styles.stats}>
-          <View style={styles.stat} accessibilityLabel={`${minutes} minutes`}>
+          <View style={styles.stat} accessibilityLabel={`${minutes} ${t.minutes(minutes)}`}>
             <Text style={styles.big}>{shownMinutes}</Text>
-            <Text style={styles.statLabel}>{minutes === 1 ? 'minute' : 'minutes'}</Text>
+            <Text style={styles.statLabel}>{t.minutes(minutes)}</Text>
           </View>
-          <View style={styles.stat} accessibilityLabel={`${setsDone} of ${setsPlanned} sets done`}>
+          <View style={styles.stat} accessibilityLabel={t.setsDone(setsDone, setsPlanned)}>
             <Text style={styles.big}>
               {shownSets}
-              <Text style={styles.of}> of {setsPlanned}</Text>
+              <Text style={styles.of}> {t.ofTotal(setsPlanned)}</Text>
             </Text>
-            <Text style={styles.statLabel}>sets done</Text>
+            <Text style={styles.statLabel}>{t.summary.setsDoneLabel}</Text>
           </View>
         </View>
 
@@ -89,12 +91,11 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
         <View style={styles.card}>
           {rows.map(({ id, name, setsPlanned: planned, setsDone: done, kg, reps }, index) => {
             const skipped = done === 0;
-            const progress = `${done} of ${planned}`;
             const sets = reps
               ? formatSets(reps, getExercise(id)?.unit ?? 'reps') +
-                (done < planned ? ` · ${progress} sets` : '')
-              : progress;
-            const detail = [sets, kg === undefined ? undefined : `${kg} kg`]
+                (done < planned ? ` · ${t.setsOf(done, planned)}` : '')
+              : t.of(done, planned);
+            const detail = [sets, kg === undefined ? undefined : t.kg(kg)]
               .filter(Boolean)
               .join(' · ');
             return (
@@ -106,8 +107,8 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
                     : undefined
                 }>
                 <View style={[styles.row, skipped && styles.rowSkipped]}>
-                  <Text style={styles.rowName}>{name}</Text>
-                  <Text style={styles.rowDetail}>{skipped ? 'Skipped' : detail}</Text>
+                  <Text style={styles.rowName}>{t.exerciseName({ id, name })}</Text>
+                  <Text style={styles.rowDetail}>{skipped ? t.summary.skipped : detail}</Text>
                 </View>
               </Animated.View>
             );
@@ -116,7 +117,7 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
       </ScrollView>
 
       <ScreenFooter>
-        <PrimaryButton label="Done" onPress={onDone} />
+        <PrimaryButton label={t.done} onPress={onDone} />
       </ScreenFooter>
     </View>
   );

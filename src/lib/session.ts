@@ -1,8 +1,10 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 
 import type { Exercise } from '@/data/exercises';
+import type { Translations } from '@/i18n/en';
 import { type SessionSnapshot, useActiveSession } from '@/lib/active-session';
 import { type Plan, prescribe, type WorkoutRequest } from '@/lib/generator';
+import { useLanguage } from '@/lib/language';
 import { prepareRestAlerts } from '@/lib/rest-alert';
 import { useReps } from '@/lib/reps';
 import { useRestAlert } from '@/lib/use-rest-alert';
@@ -21,15 +23,21 @@ type Progress = Pick<SessionSnapshot, 'startedAt' | 'repsBySet' | 'rest' | 'open
 
 const READY_SECONDS = 5;
 
-function restAlertBody(workout: Exercise[], repsBySet: Progress['repsBySet'], rest?: Rest) {
+function restAlertBody(
+  t: Translations,
+  workout: Exercise[],
+  repsBySet: Progress['repsBySet'],
+  rest?: Rest,
+) {
   const exercise = workout.find((item) => item.id === rest?.exerciseId);
   const nextSet = exercise ? repsBySet[exercise.id].indexOf(null) : -1;
-  if (!exercise || nextSet === -1) return 'Time for the next exercise.';
-  return `Set ${nextSet + 1} of ${exercise.name}.`;
+  if (!exercise || nextSet === -1) return t.alert.nextExercise;
+  return t.alert.nextSet(nextSet + 1, t.exerciseName(exercise));
 }
 
 export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Progress) {
   const { workout, sets: setsPerExercise, isShort } = plan;
+  const { t } = useLanguage();
   const { saved } = useReps();
   const { save: saveSnapshot, clear: clearSnapshot } = useActiveSession();
   const [startedAt, setStartedAt] = useState(resumed?.startedAt);
@@ -51,7 +59,7 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Progre
     if (startedAt !== undefined) persist({ startedAt, repsBySet, rest, openId });
   }, [startedAt, repsBySet, rest, openId]);
 
-  useRestAlert(rest?.endsAt, restAlertBody(workout, repsBySet, rest));
+  useRestAlert(rest?.endsAt, t.alert.title, restAlertBody(t, workout, repsBySet, rest));
 
   const allSets = Object.values(repsBySet).flat();
   const currentId = workout.find((exercise) => repsBySet[exercise.id]?.includes(null))?.id;
@@ -67,7 +75,7 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Progre
       ),
     );
     setStartedAt(Date.now());
-    prepareRestAlerts().catch((error) => console.warn('Could not set up rest alerts', error));
+    prepareRestAlerts(t.alert.channel).catch((error) => console.warn('Could not set up rest alerts', error));
   };
 
   const recordSet = (exerciseId: string, setIndex: number, reps: number | null) => {

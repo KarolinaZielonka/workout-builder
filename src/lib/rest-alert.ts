@@ -14,11 +14,11 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export async function prepareRestAlerts(): Promise<void> {
+export async function prepareRestAlerts(channelName: string): Promise<void> {
   // Android 13+ shows no permission prompt until a channel exists.
   try {
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-      name: 'Rest timer',
+      name: channelName,
       importance: AndroidImportance.HIGH,
     });
     channelId = CHANNEL_ID;
@@ -29,9 +29,9 @@ export async function prepareRestAlerts(): Promise<void> {
   if (!current.granted && current.canAskAgain) await Notifications.requestPermissionsAsync();
 }
 
-export function scheduleRestAlert(endsAt: number, body: string): Promise<string> {
+export function scheduleRestAlert(endsAt: number, title: string, body: string): Promise<string> {
   return Notifications.scheduleNotificationAsync({
-    content: { title: 'Rest over', body, sound: true },
+    content: { title, body, sound: true },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: endsAt,

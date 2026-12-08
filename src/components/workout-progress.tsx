@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { ElapsedTimer } from '@/components/elapsed-timer';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useLanguage } from '@/lib/language';
 
 type Props = {
   completed: number;
@@ -10,6 +11,7 @@ type Props = {
 };
 
 export function WorkoutProgress({ completed, total, startedAt }: Props) {
+  const { t } = useLanguage();
   const fraction = total === 0 ? 0 : completed / total;
 
   return (
@@ -20,9 +22,7 @@ export function WorkoutProgress({ completed, total, startedAt }: Props) {
         accessibilityValue={{ min: 0, max: total, now: completed }}>
         <View style={[styles.fill, { width: `${fraction * 100}%` }]} />
       </View>
-      <Text style={styles.count}>
-        {completed} of {total}
-      </Text>
+      <Text style={styles.count}>{t.of(completed, total)}</Text>
       <Text style={styles.separator}>·</Text>
       <ElapsedTimer startedAt={startedAt} />
     </View>

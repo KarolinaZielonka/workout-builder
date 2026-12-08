@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { EFFORT_LABELS } from '@/constants/effort';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useLanguage } from '@/lib/language';
 
 type Props = {
   value: number | undefined;
@@ -9,16 +9,17 @@ type Props = {
 };
 
 export function EffortRating({ value, onChange }: Props) {
+  const { t } = useLanguage();
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.label}>How hard was it?</Text>
+        <Text style={styles.label}>{t.summary.effortQuestion}</Text>
         <Text style={styles.selected}>
-          {value === undefined ? 'Tap to rate' : EFFORT_LABELS[value - 1]}
+          {value === undefined ? t.summary.tapToRate : t.effort[value - 1]}
         </Text>
       </View>
       <View style={styles.row} accessibilityRole="radiogroup">
-        {EFFORT_LABELS.map((label, index) => {
+        {t.effort.map((label, index) => {
           const level = index + 1;
           const selected = value === level;
           return (

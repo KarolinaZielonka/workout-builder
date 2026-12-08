@@ -29,43 +29,23 @@ export type Exercise = {
 
 export const EXERCISES = data as Exercise[];
 
-export const GROUPS: { id: GroupId; label: string; slugs: Slug[] }[] = [
-  { id: 'chest', label: 'Chest', slugs: ['chest'] },
-  { id: 'back', label: 'Back', slugs: ['upper-back', 'lower-back', 'trapezius'] },
-  { id: 'shoulders', label: 'Shoulders', slugs: ['deltoids'] },
-  { id: 'arms', label: 'Arms', slugs: ['biceps', 'triceps', 'forearm'] },
-  { id: 'core', label: 'Core', slugs: ['abs', 'obliques'] },
-  { id: 'glutes', label: 'Glutes', slugs: ['gluteal'] },
-  { id: 'legs', label: 'Legs', slugs: ['quadriceps', 'hamstring', 'calves', 'adductors'] },
+export const GROUPS: { id: GroupId; slugs: Slug[] }[] = [
+  { id: 'chest', slugs: ['chest'] },
+  { id: 'back', slugs: ['upper-back', 'lower-back', 'trapezius'] },
+  { id: 'shoulders', slugs: ['deltoids'] },
+  { id: 'arms', slugs: ['biceps', 'triceps', 'forearm'] },
+  { id: 'core', slugs: ['abs', 'obliques'] },
+  { id: 'glutes', slugs: ['gluteal'] },
+  { id: 'legs', slugs: ['quadriceps', 'hamstring', 'calves', 'adductors'] },
 ];
 
-export const GROUP_LABEL = Object.fromEntries(
-  GROUPS.map((group) => [group.id, group.label]),
-) as Record<GroupId, string>;
-
-export function groupsTitle(groups: GroupId[]): string {
-  if (groups.length === GROUPS.length) return 'Full body';
-  return groups.map((group) => GROUP_LABEL[group]).join(' · ');
-}
-
-export const EQUIPMENT_OPTIONS: { id: SelectableEquipment; label: string }[] = [
-  { id: 'barbell', label: 'Barbell' },
-  { id: 'dumbbell', label: 'Dumbbells' },
-  { id: 'kettlebell', label: 'Kettlebell' },
-  { id: 'cable', label: 'Cables' },
-  { id: 'machine', label: 'Machines' },
+export const ALL_EQUIPMENT: SelectableEquipment[] = [
+  'barbell',
+  'dumbbell',
+  'kettlebell',
+  'cable',
+  'machine',
 ];
-
-export const ALL_EQUIPMENT = EQUIPMENT_OPTIONS.map((option) => option.id);
-
-export const EQUIPMENT_LABEL: Record<EquipmentClass, string> = {
-  barbell: 'Barbell',
-  dumbbell: 'Dumbbells',
-  kettlebell: 'Kettlebell',
-  cable: 'Cable',
-  machine: 'Machine',
-  bodyweight: 'Bodyweight',
-};
 
 const IMAGE_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 
@@ -86,5 +66,5 @@ export function isGroupId(value: string): value is GroupId {
 }
 
 export function isSelectableEquipment(value: string): value is SelectableEquipment {
-  return EQUIPMENT_OPTIONS.some((option) => option.id === value);
+  return ALL_EQUIPMENT.some((id) => id === value);
 }

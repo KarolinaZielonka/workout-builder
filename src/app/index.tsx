@@ -5,11 +5,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlowBackground } from '@/components/glow-background';
+import { LanguageSwitch } from '@/components/language-switch';
 import { ResumeCard } from '@/components/resume-card';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { groupsTitle } from '@/data/exercises';
-import { durationMinutes, formatDay } from '@/lib/format';
+import { durationMinutes, formatDay, groupsTitle } from '@/lib/format';
 import { useHistory } from '@/lib/history';
+import { useLanguage } from '@/lib/language';
 
 const RECENT_COUNT = 3;
 
@@ -17,6 +18,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { workouts } = useHistory();
+  const { t } = useLanguage();
   const [now] = useState(() => Date.now());
   const recent = workouts.slice(0, RECENT_COUNT);
 
@@ -29,20 +31,25 @@ export default function HomeScreen() {
           { paddingTop: insets.top + Spacing.xl, paddingBottom: insets.bottom + Spacing.lg },
         ]}
         showsVerticalScrollIndicator={false}>
-        <Text style={styles.headline} accessibilityRole="header">
-          Let’s{'\n'}move.
-        </Text>
+        <View>
+          <Text style={styles.headline} accessibilityRole="header">
+            {t.home.headline}
+          </Text>
+          <View style={styles.language}>
+            <LanguageSwitch />
+          </View>
+        </View>
 
         <View style={styles.actions}>
           <ResumeCard />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Build a workout"
+            accessibilityLabel={t.home.build}
             onPress={() => router.push('/build')}
             style={({ pressed }) => [styles.build, pressed && styles.pressed]}>
             <View style={styles.buildText}>
-              <Text style={styles.buildTitle}>Build a workout</Text>
-              <Text style={styles.buildHint}>Pick body areas and equipment</Text>
+              <Text style={styles.buildTitle}>{t.home.build}</Text>
+              <Text style={styles.buildHint}>{t.home.buildHint}</Text>
             </View>
             <View style={styles.buildCircle}>
               <Text style={styles.buildArrow}>→</Text>
@@ -52,22 +59,20 @@ export default function HomeScreen() {
 
         <View style={styles.recent}>
           <View style={styles.recentHeader}>
-            <Text style={styles.sectionLabel}>Recent</Text>
+            <Text style={styles.sectionLabel}>{t.home.recent}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Open history"
+              accessibilityLabel={t.home.openHistory}
               hitSlop={12}
               onPress={() => router.push('/history')}
               style={({ pressed }) => [styles.historyButton, pressed && styles.pressed]}>
-              <Text style={styles.historyLabel}>History</Text>
+              <Text style={styles.historyLabel}>{t.home.history}</Text>
               <Ionicons name="chevron-forward" size={16} color={Colors.text} />
             </Pressable>
           </View>
           <View style={styles.card}>
             {recent.length === 0 ? (
-              <Text style={styles.empty}>
-                No workouts yet. Your finished workouts will appear here.
-              </Text>
+              <Text style={styles.empty}>{t.home.empty}</Text>
             ) : (
               recent.map((workout) => (
                 <Pressable
@@ -78,10 +83,10 @@ export default function HomeScreen() {
                   }
                   style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
                   <Text style={styles.rowName} numberOfLines={1}>
-                    {groupsTitle(workout.groups)}
+                    {groupsTitle(t, workout.groups)}
                   </Text>
                   <Text style={styles.rowDetail}>
-                    {formatDay(workout.finishedAt, now)} · {durationMinutes(workout)} min
+                    {formatDay(t, workout.finishedAt, now)} · {durationMinutes(workout)} min
                   </Text>
                 </Pressable>
               ))
@@ -110,6 +115,11 @@ const styles = StyleSheet.create({
     lineHeight: 82,
     fontWeight: '800',
     letterSpacing: -3,
+  },
+  language: {
+    position: 'absolute',
+    top: -Spacing.lg,
+    right: 0,
   },
   actions: {
     gap: Spacing.md,

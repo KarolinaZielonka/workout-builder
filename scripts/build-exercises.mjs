@@ -5,6 +5,7 @@ import path from 'node:path';
 const SOURCE_URL =
   'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json';
 const OUTPUT = path.join(import.meta.dirname, '..', 'src', 'data', 'exercises.json');
+const POLISH_NAMES = path.join(import.meta.dirname, '..', 'src', 'i18n', 'exercise-names.pl.json');
 
 const SLUG_BY_MUSCLE = {
   abdominals: 'abs',
@@ -302,5 +303,17 @@ if (missing.length > 0) {
 }
 
 output.push(...CUSTOM);
+
+const polishNames = JSON.parse(await readFile(POLISH_NAMES, 'utf8'));
+const untranslated = output.filter((exercise) => !polishNames[exercise.id]);
+if (untranslated.length > 0) {
+  console.error(
+    `Add a Polish name in ${path.relative(process.cwd(), POLISH_NAMES)} for:\n${untranslated
+      .map((exercise) => `${exercise.id} (${exercise.name})`)
+      .join('\n')}`,
+  );
+  process.exit(1);
+}
+
 await writeFile(OUTPUT, `${JSON.stringify(output, null, 2)}\n`);
 console.log(`Wrote ${output.length} exercises to ${path.relative(process.cwd(), OUTPUT)}`);

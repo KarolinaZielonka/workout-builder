@@ -1,6 +1,12 @@
 import { useState } from 'react';
 
-import { EXERCISES, getExercise, isGroupId, isSelectableEquipment } from '@/data/exercises';
+import {
+  EXERCISES,
+  type Exercise,
+  getExercise,
+  isGroupId,
+  isSelectableEquipment,
+} from '@/data/exercises';
 import { type SessionSnapshot, useActiveSession } from '@/lib/active-session';
 import {
   DEFAULT_EXERCISES,
@@ -12,6 +18,7 @@ import {
   TIME_OPTIONS,
   type WorkoutRequest,
 } from '@/lib/generator';
+import { useLanguage } from '@/lib/language';
 
 export type PlanParams = {
   groups?: string;
@@ -21,7 +28,7 @@ export type PlanParams = {
   resume?: string;
 };
 
-type Undo = { id: number; previous: Plan; name: string };
+type Undo = { id: number; previous: Plan; replacement: Exercise };
 
 function parseRequest(params: PlanParams): WorkoutRequest {
   const count = Number(params.count);
@@ -45,6 +52,7 @@ function restorePlan(resumed: SessionSnapshot): Plan {
 }
 
 export function usePlan(params: PlanParams) {
+  const { t } = useLanguage();
   const { snapshot } = useActiveSession();
   const resumed = params.resume === '1' ? snapshot : undefined;
   const request = resumed?.request ?? parseRequest(params);
@@ -57,7 +65,7 @@ export function usePlan(params: PlanParams) {
   const swap = (index: number) => {
     const replacement = swapExercise(EXERCISES, plan.workout, index, request.equipment);
     if (!replacement) return false;
-    setUndo({ id: (undo?.id ?? 0) + 1, previous: plan, name: replacement.name });
+    setUndo({ id: (undo?.id ?? 0) + 1, previous: plan, replacement });
     setPlan({
       ...plan,
       workout: plan.workout.map((exercise, position) =>
@@ -85,7 +93,10 @@ export function usePlan(params: PlanParams) {
     round,
     swap,
     shuffle,
-    undoToast: undo && { id: undo.id, message: `Swapped for ${undo.name}` },
+    undoToast: undo && {
+      id: undo.id,
+      message: t.workout.swappedFor(t.exerciseName(undo.replacement)),
+    },
     undoSwap,
     dismissUndo: () => setUndo(undefined),
   };

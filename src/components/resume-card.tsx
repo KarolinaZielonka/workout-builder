@@ -4,51 +4,51 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ConfirmSheet } from '@/components/confirm-sheet';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { groupsTitle } from '@/data/exercises';
 import { useActiveSession } from '@/lib/active-session';
+import { groupsTitle } from '@/lib/format';
+import { useLanguage } from '@/lib/language';
 
 export function ResumeCard() {
   const router = useRouter();
   const { snapshot, clear } = useActiveSession();
+  const { t } = useLanguage();
   const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
 
   if (!snapshot) return null;
 
   const sets = Object.values(snapshot.repsBySet).flat();
   const done = sets.filter((reps) => reps !== null).length;
-  const title = groupsTitle(snapshot.request.groups);
+  const title = groupsTitle(t, snapshot.request.groups);
 
   return (
     <View style={styles.card}>
-      <Text style={styles.label}>Workout in progress</Text>
+      <Text style={styles.label}>{t.resume.inProgress}</Text>
       <Text style={styles.title} numberOfLines={1}>
         {title}
       </Text>
-      <Text style={styles.detail}>
-        {done} of {sets.length} sets done
-      </Text>
+      <Text style={styles.detail}>{t.setsDone(done, sets.length)}</Text>
       <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Resume ${title} workout`}
+          accessibilityLabel={t.resume.resumeWorkout(title)}
           onPress={() => router.push({ pathname: '/workout', params: { resume: '1' } })}
           style={({ pressed }) => [styles.resume, pressed && styles.pressed]}>
-          <Text style={styles.resumeLabel}>Resume</Text>
+          <Text style={styles.resumeLabel}>{t.resume.resume}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Discard ${title} workout`}
+          accessibilityLabel={t.resume.discardWorkout(title)}
           onPress={() => setIsConfirmingDiscard(true)}
           style={({ pressed }) => [styles.discard, pressed && styles.pressed]}>
-          <Text style={styles.discardLabel}>Discard</Text>
+          <Text style={styles.discardLabel}>{t.resume.discard}</Text>
         </Pressable>
       </View>
       <ConfirmSheet
         visible={isConfirmingDiscard}
-        title="Discard workout?"
-        message={`The ${done} sets you have done will not be saved.`}
-        confirmLabel="Discard"
-        cancelLabel="Keep it"
+        title={t.resume.discardTitle}
+        message={t.resume.discardMessage(done)}
+        confirmLabel={t.resume.discard}
+        cancelLabel={t.resume.keep}
         onConfirm={() => {
           setIsConfirmingDiscard(false);
           clear();

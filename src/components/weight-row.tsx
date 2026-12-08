@@ -6,10 +6,12 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { RoundButton } from '@/components/round-button';
 import { Colors, Spacing } from '@/constants/theme';
 import type { Exercise } from '@/data/exercises';
+import { useLanguage } from '@/lib/language';
 import { dragWeight, startingWeight, stepWeight } from '@/lib/weight-steps';
 import { useWeights } from '@/lib/weights';
 
 export function WeightRow({ exercise, compact = false }: { exercise: Exercise; compact?: boolean }) {
+  const { t } = useLanguage();
   const { saved, save } = useWeights();
   const [draggedKg, setDraggedKg] = useState<number | null>(null);
   const start = startingWeight(exercise);
@@ -33,19 +35,19 @@ export function WeightRow({ exercise, compact = false }: { exercise: Exercise; c
   const shownKg = draggedKg ?? kg;
   const lower = stepWeight(exercise, kg, -1);
   const higher = stepWeight(exercise, kg, 1);
-  const perDumbbell = exercise.equipment === 'dumbbell' ? ' Per dumbbell.' : '';
+  const perDumbbell = exercise.equipment === 'dumbbell' ? ` ${t.weight.perDumbbell}` : '';
 
   return (
     <View style={styles.container}>
       <View
         style={styles.row}
         accessibilityRole="adjustable"
-        accessibilityLabel={`Weight for ${exercise.name}`}
-        accessibilityValue={{ text: `${kg} kilograms` }}>
-        <Text style={styles.label}>Weight</Text>
+        accessibilityLabel={t.weight.forExercise(t.exerciseName(exercise))}
+        accessibilityValue={{ text: t.weight.value(kg) }}>
+        <Text style={styles.label}>{t.weight.label}</Text>
         <RoundButton
           symbol="−"
-          label={`Lower weight to ${lower} kilograms`}
+          label={t.weight.lowerTo(lower)}
           disabled={lower === kg}
           onPress={() => save(exercise.id, lower)}
         />
@@ -54,7 +56,7 @@ export function WeightRow({ exercise, compact = false }: { exercise: Exercise; c
             <Ionicons name="chevron-back" size={18} color={Colors.textDim} />
             <View style={styles.amount}>
               <Text style={[styles.number, draggedKg !== null && styles.numberDragged]}>
-                {shownKg}
+                {t.decimal(shownKg)}
               </Text>
               <Text style={styles.unit}>kg</Text>
             </View>
@@ -63,16 +65,15 @@ export function WeightRow({ exercise, compact = false }: { exercise: Exercise; c
         </GestureDetector>
         <RoundButton
           symbol="+"
-          label={`Raise weight to ${higher} kilograms`}
+          label={t.weight.raiseTo(higher)}
           disabled={higher === kg}
           onPress={() => save(exercise.id, higher)}
         />
       </View>
       {!compact && (
         <Text style={styles.caption}>
-          {savedKg === undefined
-            ? `Suggested starting point. Adjust to what feels right.${perDumbbell}`
-            : `Saved for next time.${perDumbbell}`}
+          {savedKg === undefined ? t.weight.suggested : t.weight.saved}
+          {perDumbbell}
         </Text>
       )}
     </View>

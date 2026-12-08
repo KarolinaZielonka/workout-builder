@@ -1,11 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Radius } from '@/constants/theme';
+import { useLanguage } from '@/lib/language';
 
 export function RestPill({ seconds }: { seconds: number }) {
+  const { t } = useLanguage();
   return (
     <View style={styles.pill}>
-      <Text style={styles.label}>Rest</Text>
+      <Text style={styles.label}>{t.workout.rest}</Text>
       <Text style={styles.value}>{seconds} s</Text>
     </View>
   );

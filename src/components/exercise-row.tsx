@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useLanguage } from '@/lib/language';
 
 type Props = {
   position: number;
@@ -12,10 +13,11 @@ type Props = {
 };
 
 export function ExerciseRow({ position, name, summary, isComplete, onPress }: Props) {
+  const { t } = useLanguage();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${isComplete ? 'done, ' : ''}${summary}. Open.`}
+      accessibilityLabel={t.workout.openRow(name, isComplete, summary)}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.badge}>

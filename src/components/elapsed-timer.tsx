@@ -3,8 +3,10 @@ import { StyleSheet, Text } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { formatElapsed } from '@/lib/format';
+import { useLanguage } from '@/lib/language';
 
 export function ElapsedTimer({ startedAt }: { startedAt: number }) {
+  const { t } = useLanguage();
   const [now, setNow] = useState(startedAt);
 
   useEffect(() => {
@@ -13,7 +15,7 @@ export function ElapsedTimer({ startedAt }: { startedAt: number }) {
   }, []);
 
   return (
-    <Text style={styles.time} accessibilityLabel="Workout time">
+    <Text style={styles.time} accessibilityLabel={t.workout.time}>
       {formatElapsed(now - startedAt)}
     </Text>
   );

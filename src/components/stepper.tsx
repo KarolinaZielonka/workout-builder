@@ -1,17 +1,19 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useLanguage } from '@/lib/language';
 
 type Props = {
   value: number;
   min: number;
   max: number;
-  unit: { one: string; other: string };
+  unit: (value: number) => string;
   onChange: (value: number) => void;
 };
 
 export function Stepper({ value, min, max, unit, onChange }: Props) {
-  const label = value === 1 ? unit.one : unit.other;
+  const { t } = useLanguage();
+  const label = unit(value);
 
   return (
     <View
@@ -20,7 +22,7 @@ export function Stepper({ value, min, max, unit, onChange }: Props) {
       accessibilityValue={{ min, max, now: value, text: `${value} ${label}` }}>
       <StepButton
         symbol="−"
-        label={`One fewer, ${value - 1}`}
+        label={t.build.oneFewer(value - 1)}
         disabled={value <= min}
         onPress={() => onChange(value - 1)}
       />
@@ -30,7 +32,7 @@ export function Stepper({ value, min, max, unit, onChange }: Props) {
       </View>
       <StepButton
         symbol="+"
-        label={`One more, ${value + 1}`}
+        label={t.build.oneMore(value + 1)}
         disabled={value >= max}
         onPress={() => onChange(value + 1)}
       />

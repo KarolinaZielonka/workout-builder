@@ -7,8 +7,9 @@ import { RestPill } from '@/components/rest-pill';
 import { SwipeToSwap } from '@/components/swipe-to-swap';
 import { WeightRow } from '@/components/weight-row';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { type Exercise, GROUP_LABEL } from '@/data/exercises';
+import type { Exercise } from '@/data/exercises';
 import { prescribe } from '@/lib/generator';
+import { useLanguage } from '@/lib/language';
 import { useReps } from '@/lib/reps';
 
 type Props = {
@@ -20,33 +21,35 @@ type Props = {
 };
 
 export function PlannedExercise({ exercise, position, sets, onSwap, onHowTo }: Props) {
+  const { t } = useLanguage();
   const { saved } = useReps();
   const { restSeconds, startingReps } = prescribe(exercise, sets);
   const reps = saved[exercise.id] ?? startingReps;
-  const unit = exercise.unit === 'seconds' ? 's' : 'reps';
+  const unit = exercise.unit === 'seconds' ? 's' : t.repsShort;
+  const name = t.exerciseName(exercise);
 
   return (
     <SwipeToSwap enabled onSwap={onSwap}>
       <View style={styles.card}>
         <View style={styles.header}>
           <Text style={styles.group}>
-            {position} · {GROUP_LABEL[exercise.group]}
+            {position} · {t.group[exercise.group]}
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Swap ${exercise.name} for another exercise`}
+            accessibilityLabel={t.workout.swapExercise(name)}
             onPress={onSwap}
             style={({ pressed }) => [styles.swap, pressed && styles.pressed]}>
             <Ionicons name="swap-horizontal" size={20} color={Colors.textDim} />
           </Pressable>
         </View>
-        <ExerciseName name={exercise.name} onHowTo={onHowTo} />
+        <ExerciseName name={name} onHowTo={onHowTo} />
         <View
           style={styles.numbers}
           accessible
-          accessibilityLabel={`${sets} sets of ${reps} ${exercise.unit}`}>
+          accessibilityLabel={t.workout.setsOfReps(sets, reps, exercise.unit)}>
           <Text style={styles.big}>{sets}</Text>
-          <Text style={styles.unit}>sets</Text>
+          <Text style={styles.unit}>{t.sets(sets)}</Text>
           <Text style={styles.times}>×</Text>
           <Text style={styles.big}>{reps}</Text>
           <Text style={styles.unit}>{unit}</Text>

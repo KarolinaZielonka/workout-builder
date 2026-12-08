@@ -9,7 +9,6 @@ import { Stepper } from '@/components/stepper';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import {
   ALL_EQUIPMENT,
-  EQUIPMENT_OPTIONS,
   GROUPS,
   groupForSlug,
   type GroupId,
@@ -24,21 +23,18 @@ import {
   MIN_EXERCISES,
   TIME_OPTIONS,
 } from '@/lib/generator';
+import { useLanguage } from '@/lib/language';
 
 const MAX_GROUPS = 3;
 
-const EXERCISE_UNIT = { one: 'exercise', other: 'exercises' };
-
 type LengthMode = 'count' | 'minutes';
 
-const LENGTH_MODES: { id: LengthMode; label: string }[] = [
-  { id: 'count', label: 'Exercises' },
-  { id: 'minutes', label: 'Time' },
-];
+const LENGTH_MODES: LengthMode[] = ['count', 'minutes'];
 
 export default function BuildScreen() {
   const router = useRouter();
   const { figure, setFigure } = useFigure();
+  const { t } = useLanguage();
   const [selected, setSelected] = useState<GroupId[]>([]);
   const [equipment, setEquipment] = useState<SelectableEquipment[]>(ALL_EQUIPMENT);
   const [count, setCount] = useState(DEFAULT_EXERCISES);
@@ -78,15 +74,15 @@ export default function BuildScreen() {
   );
   const atLimit = !isFullBody && selected.length >= MAX_GROUPS;
   const subtitle = isFullBody
-    ? 'Full body. Tap an area to change.'
+    ? t.build.fullBodyHint
     : atLimit
-      ? 'Three areas. Remove one to change.'
-      : 'Tap up to three areas to train.';
+      ? t.build.limitHint
+      : t.build.pickHint;
 
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Build a workout</Text>
+        <Text style={styles.title}>{t.home.build}</Text>
         <Text style={styles.subtitle} numberOfLines={1} adjustsFontSizeToFit>
           {subtitle}
         </Text>
@@ -99,7 +95,7 @@ export default function BuildScreen() {
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Switch body figure"
+            accessibilityLabel={t.build.switchFigure}
             hitSlop={8}
             onPress={() => setFigure(figure === 'female' ? 'male' : 'female')}
             style={({ pressed }) => [styles.figureSwitch, pressed && styles.pressed]}>
@@ -114,7 +110,7 @@ export default function BuildScreen() {
             onPress={toggleFullBody}
             style={[styles.chip, isFullBody && styles.chipSelected]}>
             <Text style={[styles.chipLabel, isFullBody && styles.chipLabelSelected]}>
-              Full body
+              {t.fullBody}
             </Text>
           </Pressable>
           {GROUPS.map((group) => {
@@ -133,48 +129,46 @@ export default function BuildScreen() {
                   isDisabled && styles.chipDisabled,
                 ]}>
                 <Text style={[styles.chipLabel, isSelected && styles.chipLabelSelected]}>
-                  {group.label}
+                  {t.group[group.id]}
                 </Text>
               </Pressable>
             );
           })}
         </View>
 
-        <Text style={styles.sectionLabel}>Equipment</Text>
+        <Text style={styles.sectionLabel}>{t.build.equipment}</Text>
         <View style={styles.equipmentChips}>
           <EquipmentChip
-            label="All"
+            label={t.build.all}
             checked={hasAllEquipment}
             onPress={() => setEquipment(hasAllEquipment ? [] : ALL_EQUIPMENT)}
           />
-          {EQUIPMENT_OPTIONS.map((option) => (
+          {ALL_EQUIPMENT.map((id) => (
             <EquipmentChip
-              key={option.id}
-              label={option.label}
-              checked={equipment.includes(option.id)}
-              onPress={() => toggleEquipment(option.id)}
+              key={id}
+              label={t.equipmentOption[id]}
+              checked={equipment.includes(id)}
+              onPress={() => toggleEquipment(id)}
             />
           ))}
         </View>
         <Text style={styles.hint}>
-          {equipment.length === 0
-            ? 'Bodyweight exercises only.'
-            : 'Bodyweight exercises are always included.'}
+          {equipment.length === 0 ? t.build.bodyweightOnly : t.build.bodyweightIncluded}
         </Text>
 
-        <Text style={styles.sectionLabel}>Length</Text>
+        <Text style={styles.sectionLabel}>{t.build.length}</Text>
         <View style={styles.segments} accessibilityRole="radiogroup">
           {LENGTH_MODES.map((mode) => {
-            const isSelected = lengthMode === mode.id;
+            const isSelected = lengthMode === mode;
             return (
               <Pressable
-                key={mode.id}
+                key={mode}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: isSelected }}
-                onPress={() => setLengthMode(mode.id)}
+                onPress={() => setLengthMode(mode)}
                 style={[styles.segment, isSelected && styles.segmentSelected]}>
                 <Text style={[styles.segmentLabel, isSelected && styles.segmentLabelSelected]}>
-                  {mode.label}
+                  {mode === 'count' ? t.build.byExercises : t.build.byTime}
                 </Text>
               </Pressable>
             );
@@ -185,7 +179,7 @@ export default function BuildScreen() {
             value={count}
             min={MIN_EXERCISES}
             max={MAX_EXERCISES}
-            unit={EXERCISE_UNIT}
+            unit={t.exercises}
             onChange={setCount}
           />
         ) : (
@@ -197,7 +191,7 @@ export default function BuildScreen() {
                   key={option}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: isSelected }}
-                  accessibilityLabel={`${option} minutes`}
+                  accessibilityLabel={`${option} ${t.minutes(option)}`}
                   onPress={() => setMinutes(option)}
                   style={[styles.timeChip, isSelected && styles.chipSelected]}>
                   <Text style={[styles.chipLabel, isSelected && styles.chipLabelSelected]}>
@@ -212,7 +206,7 @@ export default function BuildScreen() {
 
       <ScreenFooter>
         <PrimaryButton
-          label={groups.length === 0 ? 'Select an area' : 'Generate workout'}
+          label={groups.length === 0 ? t.build.selectArea : t.build.generate}
           disabled={groups.length === 0}
           onPress={() =>
             router.push({
