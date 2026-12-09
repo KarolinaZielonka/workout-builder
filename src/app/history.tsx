@@ -12,6 +12,7 @@ import { useHistory, type SavedWorkout } from '@/lib/history';
 import { useLanguage } from '@/lib/language';
 
 const DELETE_WIDTH = 80;
+const SWIPE_START = 20;
 const IS_SHEET = Platform.OS !== 'web';
 const SURFACE = IS_SHEET ? Colors.card : Colors.background;
 
@@ -38,60 +39,61 @@ export default function HistoryScreen() {
   const sections = groupByMonth(t, workouts);
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        {IS_SHEET && <View style={styles.grabber} />}
-        <Text style={styles.title} accessibilityRole="header">
-          {t.home.history}
-        </Text>
-        <Text style={styles.hint}>
-          {workouts.length === 0 ? t.history.empty : t.history.swipeHint}
-        </Text>
-      </View>
-
-      <SectionList
-        nestedScrollEnabled
-        sections={sections}
-        keyExtractor={(workout) => workout.id}
-        stickySectionHeadersEnabled={false}
-        showsVerticalScrollIndicator={false}
-        ListFooterComponent={<View style={{ height: insets.bottom + Spacing.lg }} />}
-        renderSectionHeader={({ section }) => <Text style={styles.month}>{section.month}</Text>}
-        renderItem={({ item: workout }) => {
-          const name = groupsTitle(t, workout.groups);
-          const effort = workout.effort ? ` · ${t.effort[workout.effort - 1]}` : '';
-          return (
-            <Swipeable
-              friction={2}
-              rightThreshold={DELETE_WIDTH / 2}
-              overshootRight={false}
-              renderRightActions={() => (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.history.deleteWorkout(name)}
-                  onPress={() => remove(workout.id)}
-                  style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
-                  <Ionicons name="trash-outline" size={22} color={Colors.text} />
-                </Pressable>
-              )}>
+    <SectionList
+      nestedScrollEnabled
+      style={styles.screen}
+      ListHeaderComponent={
+        <View style={styles.header}>
+          {IS_SHEET && <View style={styles.grabber} />}
+          <Text style={styles.title} accessibilityRole="header">
+            {t.home.history}
+          </Text>
+          <Text style={styles.hint}>
+            {workouts.length === 0 ? t.history.empty : t.history.swipeHint}
+          </Text>
+        </View>
+      }
+      sections={sections}
+      keyExtractor={(workout) => workout.id}
+      stickySectionHeadersEnabled={false}
+      showsVerticalScrollIndicator={false}
+      ListFooterComponent={<View style={{ height: insets.bottom + Spacing.lg }} />}
+      renderSectionHeader={({ section }) => <Text style={styles.month}>{section.month}</Text>}
+      renderItem={({ item: workout }) => {
+        const name = groupsTitle(t, workout.groups);
+        const effort = workout.effort ? ` · ${t.effort[workout.effort - 1]}` : '';
+        return (
+          <Swipeable
+            friction={2}
+            rightThreshold={DELETE_WIDTH / 2}
+            dragOffsetFromRight={-SWIPE_START}
+            overshootRight={false}
+            renderRightActions={() => (
               <Pressable
                 accessibilityRole="button"
-                accessibilityHint={t.history.rowHint}
-                onPress={() => router.push({ pathname: '/summary/[id]', params: { id: workout.id } })}
-                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-                <Text style={styles.rowName} numberOfLines={1}>
-                  {name}
-                </Text>
-                <Text style={styles.rowDetail}>
-                  {formatDay(t, workout.finishedAt, now)} · {durationMinutes(workout)} min
-                  {effort}
-                </Text>
+                accessibilityLabel={t.history.deleteWorkout(name)}
+                onPress={() => remove(workout.id)}
+                style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
+                <Ionicons name="trash-outline" size={22} color={Colors.text} />
               </Pressable>
-            </Swipeable>
-          );
-        }}
-      />
-    </View>
+            )}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint={t.history.rowHint}
+              onPress={() => router.push({ pathname: '/summary/[id]', params: { id: workout.id } })}
+              style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
+              <Text style={styles.rowName} numberOfLines={1}>
+                {name}
+              </Text>
+              <Text style={styles.rowDetail}>
+                {formatDay(t, workout.finishedAt, now)} · {durationMinutes(workout)} min
+                {effort}
+              </Text>
+            </Pressable>
+          </Swipeable>
+        );
+      }}
+    />
   );
 }
 
