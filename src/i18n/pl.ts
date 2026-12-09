@@ -16,6 +16,8 @@ const decimal = (value: number) => String(value).replace('.', ',');
 
 const sets = (value: number) => count(value, 'seria', 'serie', 'serii');
 const exercises = (value: number) => count(value, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń');
+const workouts = (value: number) => count(value, 'trening', 'treningi', 'treningów');
+const minutes = (value: number) => count(value, 'minuta', 'minuty', 'minut');
 
 const amount = (value: number, unit: Unit) =>
   `${value} ${
@@ -83,7 +85,7 @@ export const pl: Translations = {
   setsOf: (done, total) => `${done} z ${total} serii`,
   setsDone: (done, total) => `Wykonano ${done} z ${total} serii`,
   exercises,
-  minutes: (value) => count(value, 'minuta', 'minuty', 'minut'),
+  minutes,
   sets,
   amount,
   load: (value, unit) => (unit === 'seconds' ? `${value} s` : `${value} powt.`),
@@ -111,10 +113,16 @@ export const pl: Translations = {
     headline: 'Do\ndzieła.',
     build: 'Ułóż trening',
     buildHint: 'Wybierz partie ciała i sprzęt',
-    recent: 'Ostatnie',
     history: 'Historia',
     openHistory: 'Otwórz historię',
-    empty: 'Nie masz jeszcze treningów. Tutaj pojawią się ukończone treningi.',
+  },
+  week: {
+    title: 'Ten tydzień',
+    workouts,
+    min: 'min',
+    summary: (value, total) =>
+      `Ten tydzień: ${value} ${workouts(value)}, ${total} ${minutes(total)}.`,
+    openDay: (weekday) => `Trening, ${weekday}. Otwórz.`,
   },
   resume: {
     inProgress: 'Trening w toku',

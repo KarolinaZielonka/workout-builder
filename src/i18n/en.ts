@@ -79,10 +79,16 @@ export const en = {
     headline: 'Let’s\nmove.',
     build: 'Build a workout',
     buildHint: 'Pick body areas and equipment',
-    recent: 'Recent',
     history: 'History',
     openHistory: 'Open history',
-    empty: 'No workouts yet. Your finished workouts will appear here.',
+  },
+  week: {
+    title: 'This week',
+    workouts: (value: number) => count(value, 'workout', 'workouts'),
+    min: 'min',
+    summary: (workouts: number, minutes: number) =>
+      `This week: ${workouts} ${count(workouts, 'workout', 'workouts')}, ${minutes} ${count(minutes, 'minute', 'minutes')}.`,
+    openDay: (weekday: string) => `Workout on ${weekday}. Open.`,
   },
   resume: {
     inProgress: 'Workout in progress',
