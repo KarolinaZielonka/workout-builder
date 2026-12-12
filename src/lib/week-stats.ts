@@ -26,9 +26,12 @@ export function weekStats(workouts: SavedWorkout[], now: number): WeekStats {
     ).getTime();
   const starts = Array.from({ length: DAYS_IN_WEEK + 1 }, (_, index) => dayStart(index));
 
-  const thisWeek = workouts.filter(
-    (workout) => workout.finishedAt >= starts[0] && workout.finishedAt < starts[DAYS_IN_WEEK],
-  );
+  const thisWeek: SavedWorkout[] = [];
+  // History is newest first, so older weeks never need to be traversed.
+  for (const workout of workouts) {
+    if (workout.finishedAt < starts[0]) break;
+    if (workout.finishedAt < starts[DAYS_IN_WEEK]) thisWeek.push(workout);
+  }
 
   return {
     count: thisWeek.length,

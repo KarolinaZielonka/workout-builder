@@ -66,7 +66,7 @@ function primaryAction(
       label: t.workout.startHold(next + 1, saved[focus.id] ?? prescribe(focus).startingReps),
       onPress: () => session.startHold(focus, next),
     };
-  return { label: t.workout.doneSet(next + 1), onPress: () => session.toggleSet(focus, next) };
+  return { label: t.workout.doneSet(next + 1), onPress: () => session.completeSet(focus, next) };
 }
 
 function rowSummary(
@@ -249,7 +249,7 @@ function WorkoutContent() {
             setEditing(undefined);
           }}
           onRemove={() => {
-            session.toggleSet(editing.exercise, editing.index);
+            session.removeSet(editing.exercise.id, editing.index);
             setEditing(undefined);
           }}
           onCancel={() => setEditing(undefined)}
@@ -336,7 +336,7 @@ function WorkoutItem({ plan, index, session, setEditing, onSwap }: ItemProps) {
           weights={session.kgBySet[exercise.id]}
           onToggleSet={(index) => {
             if (sets[index] !== null) setEditing({ exercise, index });
-            else session.toggleSet(exercise, index);
+            else session.completeSet(exercise, index);
           }}
           onHowTo={openHowTo}
         />

@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
 import type { GroupId } from '@/data/exercises';
-import { readWorkoutData } from '@/lib/storage';
+import { createHistoryStore } from '@/lib/history-store';
+import { isWorkout } from '@/lib/validation';
 
 export type SavedExercise = {
   id: string;
@@ -28,77 +29,56 @@ type HistoryContextValue = {
   workouts: SavedWorkout[];
   add: (workout: SavedWorkout) => Promise<void>;
   setEffort: (id: string, effort: number) => void;
-  restore: (workout: SavedWorkout) => void;
-  remove: (id: string) => void;
+  restore: (workout: SavedWorkout) => Promise<boolean>;
+  failed: boolean;
+  remove: (id: string) => Promise<boolean>;
 };
-
-const STORAGE_KEY = 'history:v2';
 
 const HistoryContext = createContext<HistoryContextValue | null>(null);
 
-function persist(workouts: SavedWorkout[]) {
-  AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(workouts)).catch((error) =>
-    console.warn('Could not save workout history', error),
-  );
-}
-
 export function HistoryProvider({ children }: { children: ReactNode }) {
-  const [loaded, setLoaded] = useState(false);
+  const [store] = useState(() => createHistoryStore(AsyncStorage, isWorkout));
   const [workouts, setWorkouts] = useState<SavedWorkout[]>([]);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    readWorkoutData(STORAGE_KEY)
-      .then((raw) => {
-        if (cancelled) return;
-        if (!raw) {
-          setLoaded(true);
-          return;
-        }
-        const stored: SavedWorkout[] = JSON.parse(raw);
-        setLoaded(true);
-        setWorkouts((current) => [
-          ...current,
-          ...stored.filter((workout) => !current.some((item) => item.id === workout.id)),
-        ]);
+    store
+      .load()
+      .then((rows) => {
+        if (!cancelled) setWorkouts(rows);
       })
-      .catch((error) => console.warn('Could not load workout history', error));
+      .catch((error) => {
+        console.warn('Could not load workout history', error);
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [store]);
 
-  const add = async (workout: SavedWorkout) => {
-    if (!loaded) throw new Error('History unavailable');
-    const next = [workout, ...workouts.filter((item) => item.id !== workout.id)].sort(
-      (a, b) => b.finishedAt - a.finishedAt,
-    );
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    setWorkouts(next);
+  const update = async (operation: Promise<SavedWorkout[]>) => {
+    setWorkouts(await operation);
+    setFailed(false);
+  };
+  const edit = async (operation: Promise<SavedWorkout[]>) => {
+    try {
+      await update(operation);
+      return true;
+    } catch (error) {
+      console.warn('Could not update workout history', error);
+      setFailed(true);
+      return false;
+    }
   };
 
-  const setEffort = (id: string, effort: number) => {
-    const next = workouts.map((workout) => (workout.id === id ? { ...workout, effort } : workout));
-    setWorkouts(next);
-    persist(next);
-  };
-
-  const restore = (item: SavedWorkout) => {
-    const next = [...workouts.filter((row) => row.id !== item.id), item].sort(
-      (a, b) => b.finishedAt - a.finishedAt,
-    );
-    setWorkouts(next);
-    persist(next);
-  };
-
-  const remove = (id: string) => {
-    const next = workouts.filter((workout) => workout.id !== id);
-    setWorkouts(next);
-    persist(next);
-  };
+  const add = (workout: SavedWorkout) => update(store.save(workout));
+  const setEffort = (id: string, effort: number) => edit(store.rate(id, effort));
+  const restore = (workout: SavedWorkout) => edit(store.save(workout));
+  const remove = (id: string) => edit(store.remove(id));
 
   return (
-    <HistoryContext value={{ workouts, add, setEffort, remove, restore }}>
+    <HistoryContext value={{ workouts, failed, add, setEffort, remove, restore }}>
       {children}
     </HistoryContext>
   );

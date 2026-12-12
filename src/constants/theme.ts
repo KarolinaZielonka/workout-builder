@@ -30,7 +30,7 @@ export const ACCENT_IDS = Object.keys(Accents) as AccentId[];
 export const DEFAULT_ACCENT: AccentId = 'pink';
 
 export function isAccentId(value: string | null): value is AccentId {
-  return value !== null && value in Accents;
+  return value !== null && Object.hasOwn(Accents, value);
 }
 
 export const Spacing = {

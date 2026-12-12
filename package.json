@@ -50,6 +50,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "build:exercises": "node ./scripts/build-exercises.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "private": true

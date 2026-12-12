@@ -32,6 +32,7 @@ export function stepWeight(exercise: Exercise, kg: number, direction: 1 | -1): n
 }
 
 export function dragWeight(kg: number, translationX: number): number {
+  'worklet';
   const steps = Math.round(
     Math.sign(translationX) *
       Math.pow(Math.abs(translationX) / DRAG_PIXELS_PER_STEP, DRAG_ACCELERATION),

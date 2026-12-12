@@ -1,7 +1,7 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, type ReactNode } from 'react';
 
 import { type AccentId, Accents, DEFAULT_ACCENT, isAccentId } from '@/constants/theme';
+import { usePreference } from '@/lib/use-storage';
 
 type AccentContextValue = {
   id: AccentId;
@@ -15,27 +15,8 @@ const STORAGE_KEY = 'accent:v1';
 const AccentContext = createContext<AccentContextValue | null>(null);
 
 export function AccentProvider({ children }: { children: ReactNode }) {
-  const [chosen, setChosen] = useState<AccentId>();
+  const [chosen, setAccent] = usePreference(STORAGE_KEY, isAccentId);
   const id = chosen ?? DEFAULT_ACCENT;
-
-  useEffect(() => {
-    let cancelled = false;
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((saved) => {
-        if (!cancelled && isAccentId(saved)) setChosen((current) => current ?? saved);
-      })
-      .catch((error) => console.warn('Could not load the saved colour', error));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const setAccent = (next: AccentId) => {
-    setChosen(next);
-    AsyncStorage.setItem(STORAGE_KEY, next).catch((error) =>
-      console.warn('Could not save the colour', error),
-    );
-  };
 
   return <AccentContext value={{ id, ...Accents[id], setAccent }}>{children}</AccentContext>;
 }

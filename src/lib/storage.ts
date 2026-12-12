@@ -1,14 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// V2 adds optional set weights and pause data. V1 records remain valid.
-export async function readWorkoutData(key: string) {
+import { isSnapshot } from '@/lib/validation';
+
+export async function readSession(key: string) {
   const current = await AsyncStorage.getItem(key);
-  if (current !== null) return current;
-  const legacyKey = key.replace(':v2', ':v1');
-  const legacy = await AsyncStorage.getItem(legacyKey);
-  if (legacy !== null) {
-    await AsyncStorage.setItem(key, legacy);
-    await AsyncStorage.removeItem(legacyKey);
+  const raw = current ?? (await AsyncStorage.getItem('session:v1'));
+  if (raw === null) return;
+  const snapshot: unknown = JSON.parse(raw);
+  if (!isSnapshot(snapshot)) throw new Error('Invalid workout in progress');
+  if (current === null) {
+    await AsyncStorage.setItem(key, raw);
+    await AsyncStorage.removeItem('session:v1');
   }
-  return legacy;
+  return snapshot;
 }

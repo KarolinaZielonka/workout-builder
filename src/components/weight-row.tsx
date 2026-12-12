@@ -2,6 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { useSharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { RoundButton } from '@/components/round-button';
 import { Colors, Spacing } from '@/constants/theme';
@@ -29,16 +31,27 @@ export function WeightRow({
   const change = (next: number) => (recorded ? recorded.onChange(next) : save(exercise.id, next));
   const kg = recorded?.kg ?? savedKg ?? start ?? 0;
 
+  const preview = useSharedValue<number | null>(null);
   const pan = usePanGesture({
-    runOnJS: true,
     activeOffsetX: [-8, 8],
     failOffsetY: [-12, 12],
-    onUpdate: (event) => setDraggedKg(dragWeight(kg, event.translationX)),
-    onDeactivate: (event) => {
+    onUpdate: (event) => {
+      'worklet';
       const next = dragWeight(kg, event.translationX);
-      if (next !== kg) change(next);
+      if (preview.get() === next) return;
+      preview.set(next);
+      scheduleOnRN(setDraggedKg, next);
     },
-    onFinalize: () => setDraggedKg(null),
+    onDeactivate: (event) => {
+      'worklet';
+      const next = dragWeight(kg, event.translationX);
+      if (!event.canceled && next !== kg) scheduleOnRN(change, next);
+    },
+    onFinalize: () => {
+      'worklet';
+      preview.set(null);
+      scheduleOnRN(setDraggedKg, null);
+    },
   });
 
   if (start === undefined) return null;

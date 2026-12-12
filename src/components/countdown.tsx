@@ -10,7 +10,10 @@ import Animated, {
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAccent } from '@/lib/accent';
 
-const TICK_MS = 250;
+function secondsRemaining(endsAt: number) {
+  return Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+}
+
 type Props = {
   seconds: number;
   endsAt: number;
@@ -19,7 +22,7 @@ type Props = {
 
 export function Countdown({ seconds, endsAt, unit }: Props) {
   const { accent } = useAccent();
-  const [now, setNow] = useState(() => Date.now());
+  const [secondsLeft, setSecondsLeft] = useState(() => secondsRemaining(endsAt));
   const progress = useSharedValue(0);
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: progress.get() }] }));
 
@@ -30,19 +33,16 @@ export function Countdown({ seconds, endsAt, unit }: Props) {
   }, [endsAt, seconds, progress]);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      const current = Date.now();
-      if (current < endsAt) {
-        setNow(current);
-        return;
-      }
-      clearInterval(interval);
-      setNow(current);
-    }, TICK_MS);
-    return () => clearInterval(interval);
+    let timeout: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const left = secondsRemaining(endsAt);
+      setSecondsLeft(left);
+      if (left > 0)
+        timeout = setTimeout(tick, Math.max(1, endsAt - Date.now() - (left - 1) * 1000));
+    };
+    tick();
+    return () => clearTimeout(timeout);
   }, [endsAt]);
-
-  const secondsLeft = Math.ceil(Math.max(0, endsAt - now) / 1000);
 
   return (
     <View

@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useReducer, type Dispatch, type ReactNode } from 'react';
 
 import type { WorkoutRequest } from '@/lib/generator';
-import { readWorkoutData } from '@/lib/storage';
+import { sessionReducer, type SessionAction } from '@/lib/session-reducer';
+import { readSession } from '@/lib/storage';
 
 export type SessionSnapshot = {
   request: WorkoutRequest;
@@ -29,7 +30,7 @@ export type SessionSnapshot = {
 type ActiveSessionContextValue = {
   loaded: boolean;
   snapshot?: SessionSnapshot;
-  save: (snapshot: SessionSnapshot) => void;
+  dispatch: Dispatch<SessionAction>;
   clear: () => void;
 };
 
@@ -38,47 +39,54 @@ const ABANDONED_AFTER_MS = 12 * 60 * 60 * 1000;
 
 const ActiveSessionContext = createContext<ActiveSessionContextValue | null>(null);
 
-export function ActiveSessionProvider({ children }: { children: ReactNode }) {
-  const [loaded, setLoaded] = useState(false);
-  const [snapshot, setSnapshot] = useState<SessionSnapshot>();
+type StoredSession = { snapshot?: SessionSnapshot; loaded: boolean; dirty: boolean };
+type Hydrate = { type: 'hydrate'; snapshot?: SessionSnapshot };
 
+function reduceSession(state: StoredSession, action: SessionAction | Hydrate): StoredSession {
+  if (action.type === 'hydrate') {
+    if (state.loaded) return state;
+    return { snapshot: action.snapshot, loaded: true, dirty: false };
+  }
+  const snapshot = sessionReducer(state.snapshot, action);
+  return snapshot === state.snapshot ? state : { snapshot, loaded: true, dirty: true };
+}
+
+export function ActiveSessionProvider({ children }: { children: ReactNode }) {
+  const [{ loaded, snapshot, dirty }, dispatch] = useReducer(reduceSession, {
+    loaded: false,
+    dirty: false,
+  });
   useEffect(() => {
     let cancelled = false;
-    readWorkoutData(STORAGE_KEY)
-      .then((raw) => {
-        if (cancelled || !raw) return;
-        const stored: SessionSnapshot = JSON.parse(raw);
-        if (Date.now() - stored.startedAt < ABANDONED_AFTER_MS) {
-          setSnapshot((current) => current ?? stored);
-        } else {
-          AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
+    readSession(STORAGE_KEY)
+      .then((stored) => {
+        if (cancelled) return;
+        if (stored && Date.now() - stored.startedAt >= ABANDONED_AFTER_MS) {
+          dispatch({ type: 'hydrate' });
+          return AsyncStorage.removeItem(STORAGE_KEY);
         }
+        dispatch({ type: 'hydrate', snapshot: stored });
       })
-      .catch((error) => console.warn('Could not load the workout in progress', error))
-      .finally(() => {
-        if (!cancelled) setLoaded(true);
+      .catch((error) => {
+        console.warn('Could not load the workout in progress', error);
+        if (!cancelled) dispatch({ type: 'hydrate' });
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const save = (next: SessionSnapshot) => {
-    setSnapshot(next);
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch((error) =>
-      console.warn('Could not save the workout in progress', error),
-    );
-  };
+  useEffect(() => {
+    if (!dirty) return;
+    const write = snapshot
+      ? AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
+      : AsyncStorage.removeItem(STORAGE_KEY);
+    write.catch((error) => console.warn('Could not update the workout in progress', error));
+  }, [dirty, snapshot]);
 
-  const clear = () => {
-    setSnapshot(undefined);
-    AsyncStorage.removeItem(STORAGE_KEY).catch((error) =>
-      console.warn('Could not clear the workout in progress', error),
-    );
-  };
-
+  const clear = () => dispatch({ type: 'stop' });
   return (
-    <ActiveSessionContext value={{ loaded, snapshot, save, clear }}>
+    <ActiveSessionContext value={{ loaded, snapshot, dispatch, clear }}>
       {children}
     </ActiveSessionContext>
   );

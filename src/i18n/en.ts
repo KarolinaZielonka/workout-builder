@@ -117,6 +117,7 @@ export const en = {
     generate: 'Generate workout',
   },
   history: {
+    failed: 'Couldn’t access workout history. Try again.',
     empty: 'No workouts yet.',
     swipeHint: 'Swipe a workout left to delete it.',
     deleteWorkout: (name: string) => `Delete ${name} workout`,

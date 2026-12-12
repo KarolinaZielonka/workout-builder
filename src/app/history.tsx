@@ -22,11 +22,15 @@ function groupByMonth(
   workouts: SavedWorkout[],
 ): { month: string; data: SavedWorkout[] }[] {
   const sections: { month: string; data: SavedWorkout[] }[] = [];
+  let monthStart = Infinity;
   for (const workout of workouts) {
-    const month = formatMonth(t, workout.finishedAt);
-    const last = sections.at(-1);
-    if (last?.month === month) last.data.push(workout);
-    else sections.push({ month, data: [workout] });
+    // History is newest first. Only localize the first date in each month.
+    if (workout.finishedAt < monthStart) {
+      const date = new Date(workout.finishedAt);
+      monthStart = new Date(date.getFullYear(), date.getMonth(), 1).getTime();
+      sections.push({ month: formatMonth(t, workout.finishedAt), data: [] });
+    }
+    sections[sections.length - 1].data.push(workout);
   }
   return sections;
 }
@@ -35,10 +39,13 @@ export default function HistoryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [deleted, setDeleted] = useState<SavedWorkout>();
-  const { workouts, remove, restore } = useHistory();
+  const { workouts, failed, remove, restore } = useHistory();
   const { t } = useLanguage();
   const [now] = useState(() => Date.now());
   const sections = groupByMonth(t, workouts);
+  const deleteWorkout = async (workout: SavedWorkout) => {
+    if (await remove(workout.id)) setDeleted(workout);
+  };
 
   return (
     <View style={styles.screen}>
@@ -52,7 +59,11 @@ export default function HistoryScreen() {
               {t.home.history}
             </Text>
             <Text style={styles.hint}>
-              {workouts.length === 0 ? t.history.empty : t.history.swipeHint}
+              {failed
+                ? t.history.failed
+                : workouts.length === 0
+                  ? t.history.empty
+                  : t.history.swipeHint}
             </Text>
           </View>
         }
@@ -75,10 +86,7 @@ export default function HistoryScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t.history.deleteWorkout(name)}
-                  onPress={() => {
-                    setDeleted(workout);
-                    remove(workout.id);
-                  }}
+                  onPress={() => deleteWorkout(workout)}
                   style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
                   <Ionicons name="trash-outline" size={22} color={Colors.text} />
                 </Pressable>
@@ -103,10 +111,7 @@ export default function HistoryScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t.history.deleteWorkout(name)}
                   style={styles.trash}
-                  onPress={() => {
-                    setDeleted(workout);
-                    remove(workout.id);
-                  }}>
+                  onPress={() => deleteWorkout(workout)}>
                   <Ionicons name="trash-outline" size={20} color={Colors.textDim} />
                 </Pressable>
               </View>
@@ -123,9 +128,8 @@ export default function HistoryScreen() {
               undoLabel: t.workout.undo,
               duration: 6000,
             }}
-            onUndo={() => {
-              restore(deleted);
-              setDeleted(undefined);
+            onUndo={async () => {
+              if (await restore(deleted)) setDeleted(undefined);
             }}
             onDismiss={() => setDeleted(undefined)}
           />

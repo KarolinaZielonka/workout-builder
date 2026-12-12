@@ -151,6 +151,7 @@ export const pl: Translations = {
     generate: 'Generuj trening',
   },
   history: {
+    failed: 'Nie udało się uzyskać dostępu do historii treningów. Spróbuj ponownie.',
     empty: 'Brak treningów.',
     swipeHint: 'Przesuń trening w lewo, aby go usunąć.',
     deleteWorkout: (name) => `Usuń trening: ${name}`,

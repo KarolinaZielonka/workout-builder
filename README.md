@@ -13,6 +13,7 @@ Scan the QR code with the Expo Go app on Android.
 
 ## Scripts
 
+- `npm test` — run the regression tests with Node.js 22.6 or newer
 - `npm run typecheck` — TypeScript check
 - `npm run lint` — ESLint
 - `npm run build:exercises` — rebuild `src/data/exercises.json` from the curated list in `scripts/build-exercises.mjs`

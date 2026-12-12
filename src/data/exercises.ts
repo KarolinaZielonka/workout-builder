@@ -53,8 +53,10 @@ export function groupForSlug(slug: Slug | undefined): GroupId | undefined {
   return GROUPS.find((group) => slug !== undefined && group.slugs.includes(slug))?.id;
 }
 
+const exercisesById = new Map(EXERCISES.map((exercise) => [exercise.id, exercise]));
+
 export function getExercise(id: string): Exercise | undefined {
-  return EXERCISES.find((exercise) => exercise.id === id);
+  return exercisesById.get(id);
 }
 
 export function imageUrls(exercise: Exercise): string[] {

@@ -54,7 +54,7 @@ function restorePlan(resumed: SessionSnapshot): Plan {
 export function usePlan(params: PlanParams) {
   const { t } = useLanguage();
   const { snapshot } = useActiveSession();
-  const resumed = params.resume === '1' ? snapshot : undefined;
+  const [resumed] = useState(params.resume === '1' ? snapshot : undefined);
   const request = resumed?.request ?? parseRequest(params);
   const [plan, setPlan] = useState(() =>
     resumed ? restorePlan(resumed) : generatePlan(EXERCISES, request),
