@@ -24,7 +24,9 @@ export function ResumeCard() {
 
   return (
     <View style={[styles.card, { borderColor: accent }]}>
-      <Text style={[styles.label, { color: accent }]}>{t.resume.inProgress}</Text>
+      <Text style={[styles.label, { color: accent }]}>
+        {snapshot.pausedAt ? t.tracking.paused : t.resume.inProgress}
+      </Text>
       <Text style={styles.title} numberOfLines={1}>
         {title}
       </Text>

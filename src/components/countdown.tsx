@@ -1,5 +1,5 @@
-import { useEffect, useEffectEvent, useState } from 'react';
-import { Platform, StyleSheet, Text, Vibration, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -7,31 +7,21 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAccent } from '@/lib/accent';
 
 const TICK_MS = 250;
-// iOS buzzes for a fixed 0.4 s per entry and reads the numbers as gaps; Android alternates wait and buzz.
-const TWO_BUZZES = Platform.OS === 'android' ? [0, 400, 250, 400] : [0, 700];
-
 type Props = {
   seconds: number;
   endsAt: number;
   unit: string;
-  buzzes: 1 | 2;
-  onOver: () => void;
 };
 
-export function Countdown({ seconds, endsAt, unit, buzzes, onOver }: Props) {
+export function Countdown({ seconds, endsAt, unit }: Props) {
   const { accent } = useAccent();
   const [now, setNow] = useState(() => Date.now());
   const progress = useSharedValue(0);
-  const fillStyle = useAnimatedStyle(() => ({ width: `${progress.get() * 100}%` }));
-
-  const over = useEffectEvent(() => {
-    Vibration.vibrate(buzzes === 2 ? TWO_BUZZES : undefined);
-    onOver();
-  });
+  const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: progress.get() }] }));
 
   useEffect(() => {
     const leftMs = Math.max(0, endsAt - Date.now());
@@ -47,7 +37,7 @@ export function Countdown({ seconds, endsAt, unit, buzzes, onOver }: Props) {
         return;
       }
       clearInterval(interval);
-      over();
+      setNow(current);
     }, TICK_MS);
     return () => clearInterval(interval);
   }, [endsAt]);
@@ -72,13 +62,14 @@ export function Countdown({ seconds, endsAt, unit, buzzes, onOver }: Props) {
 
 const styles = StyleSheet.create({
   hero: {
-    flex: 1,
+    gap: Spacing.sm,
     justifyContent: 'space-between',
   },
   numbers: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 6,
+    gap: Spacing.sm,
+    flexWrap: 'wrap',
   },
   big: {
     fontSize: 40,
@@ -98,6 +89,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: {
+    transformOrigin: 'left',
     height: '100%',
     borderRadius: Radius.pill,
   },

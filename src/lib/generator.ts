@@ -122,6 +122,16 @@ export function generatePlan(
   { groups, equipment, count, minutes }: WorkoutRequest,
   random: Random = Math.random,
 ): Plan {
+  // Start shorter full-body plans with lower body, push and pull. Rotate accessory work.
+  if (
+    groups.length === FULL_BODY_GROUPS.length &&
+    FULL_BODY_GROUPS.every((group) => groups.includes(group))
+  ) {
+    const lower: GroupId[] = random() < 0.5 ? ['legs', 'glutes'] : ['glutes', 'legs'];
+    const push: GroupId[] = random() < 0.5 ? ['chest', 'shoulders'] : ['shoulders', 'chest'];
+    const accessory: GroupId[] = random() < 0.5 ? ['core', 'arms'] : ['arms', 'core'];
+    groups = [lower[0], 'back', push[0], accessory[0], lower[1], push[1], accessory[1]];
+  }
   const pool = exercises.filter((exercise) => isAvailable(exercise, equipment));
 
   if (minutes === undefined) {
@@ -171,10 +181,14 @@ export function swapExercise(
 }
 
 export function prescribe(exercise: Exercise, sets = DEFAULT_SETS): Prescription {
-  if (exercise.unit === 'seconds') return { sets, target: '30–45 s', restSeconds: 45, startingReps: 30 };
-  if (exercise.group === 'core') return { sets, target: '12–15', restSeconds: 45, startingReps: 12 };
-  if (exercise.equipment === 'bodyweight') return { sets, target: '8–15', restSeconds: 60, startingReps: 8 };
-  if (exercise.mechanic === 'compound') return { sets, target: '8–10', restSeconds: 90, startingReps: 8 };
+  if (exercise.unit === 'seconds')
+    return { sets, target: '30–45 s', restSeconds: 45, startingReps: 30 };
+  if (exercise.group === 'core')
+    return { sets, target: '12–15', restSeconds: 45, startingReps: 12 };
+  if (exercise.equipment === 'bodyweight')
+    return { sets, target: '8–15', restSeconds: 60, startingReps: 8 };
+  if (exercise.mechanic === 'compound')
+    return { sets, target: '8–10', restSeconds: 90, startingReps: 8 };
   return { sets, target: '10–12', restSeconds: 60, startingReps: 10 };
 }
 

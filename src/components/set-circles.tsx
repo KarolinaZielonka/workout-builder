@@ -1,42 +1,49 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { useAccent } from '@/lib/accent';
 import { useLanguage } from '@/lib/language';
 
 type Props = {
   exerciseName: string;
   reps: (number | null)[];
+  weights?: (number | null)[];
   unit: 'reps' | 'seconds';
   onToggle: (setIndex: number) => void;
 };
 
-export function SetCircles({ exerciseName, reps, unit, onToggle }: Props) {
+export function SetCircles({ exerciseName, reps, weights, unit, onToggle }: Props) {
   const { t } = useLanguage();
   const { accent } = useAccent();
+  const next = reps.indexOf(null);
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{t.setCircles.label}</Text>
       {reps.map((value, index) => {
-        const isDone = value !== null;
+        const done = value !== null;
+        const kg = weights?.[index];
+        const weight = kg == null ? undefined : t.kg(kg);
+        const label = done
+          ? [t.tracking.edit(index + 1), t.amount(value, unit), weight].filter(Boolean).join(', ')
+          : t.setCircles.set(exerciseName, index + 1);
         return (
           <Pressable
             key={index}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: isDone }}
-            accessibilityLabel={
-              isDone
-                ? t.setCircles.setDone(exerciseName, index + 1, value, unit)
-                : t.setCircles.set(exerciseName, index + 1)
-            }
-            hitSlop={4}
+            accessibilityRole="button"
+            accessibilityLabel={label}
             onPress={() => onToggle(index)}
             style={({ pressed }) => [
-              styles.circle,
-              isDone && { borderColor: accent, backgroundColor: accent },
+              styles.tile,
+              index === next && { borderColor: accent },
+              done && { backgroundColor: accent },
               pressed && styles.pressed,
             ]}>
-            <Text style={[styles.number, isDone && styles.numberDone]}>{value ?? index + 1}</Text>
+            <View style={styles.title}>
+              {done && <Ionicons name="checkmark" size={14} color={Colors.onAccent} />}
+              <Text style={[styles.label, done && styles.done]}>{t.active.set(index + 1)}</Text>
+            </View>
+            {done && <Text style={[styles.value, styles.done]}>{t.load(value, unit)}</Text>}
+            {done && weight && <Text style={[styles.value, styles.done]}>{weight}</Text>}
           </Pressable>
         );
       })}
@@ -45,42 +52,23 @@ export function SetCircles({ exerciseName, reps, unit, onToggle }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    marginTop: Spacing.md,
-    paddingTop: Spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
-  },
-  label: {
-    flex: 1,
-    color: Colors.textDim,
-    fontSize: 13,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-  },
-  circle: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginTop: Spacing.md },
+  tile: {
+    flexGrow: 1,
+    flexBasis: 76,
+    minHeight: 52,
     justifyContent: 'center',
-    borderRadius: Radius.pill,
-    borderWidth: 1.5,
-    borderColor: Colors.textDim,
+    alignItems: 'center',
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.xs,
+    backgroundColor: Colors.cardRaised,
+    borderRadius: Radius.inset,
+    borderWidth: 1,
+    borderColor: Colors.cardRaised,
   },
-  pressed: {
-    opacity: 0.7,
-  },
-  number: {
-    color: Colors.textDim,
-    fontSize: 16,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  numberDone: {
-    color: Colors.onAccent,
-  },
+  title: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xs },
+  label: { ...Typography.caption, flexShrink: 1, color: Colors.text, textAlign: 'center' },
+  value: { ...Typography.caption, textAlign: 'center' },
+  done: { color: Colors.onAccent },
+  pressed: { opacity: 0.75 },
 });

@@ -10,7 +10,13 @@ import { ScreenFooter } from '@/components/screen-footer';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { getExercise } from '@/data/exercises';
 import { useFigure } from '@/lib/figure';
-import { durationMinutes, formatDay, formatSets, groupsTitle } from '@/lib/format';
+import {
+  durationMinutes,
+  formatDay,
+  formatElapsed,
+  formatPerformance,
+  groupsTitle,
+} from '@/lib/format';
 import { useHistory, type SavedWorkout } from '@/lib/history';
 import { useLanguage } from '@/lib/language';
 import { useCountUp } from '@/lib/use-count-up';
@@ -55,12 +61,21 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>{animate ? t.summary.finished : title}</Text>
-        <Text style={styles.subtitle}>{animate ? title : formatDay(t, record.finishedAt, now)}</Text>
+        <Text style={styles.subtitle}>
+          {animate ? title : formatDay(t, record.finishedAt, now)}
+        </Text>
 
+        {!!record.pausedMs && (
+          <Text style={styles.subtitle}>
+            {t.workout.time} · {formatElapsed(record.finishedAt - record.startedAt)}
+          </Text>
+        )}
         <View style={styles.stats}>
           <View style={styles.stat} accessibilityLabel={`${minutes} ${t.minutes(minutes)}`}>
             <Text style={styles.big}>{shownMinutes}</Text>
-            <Text style={styles.statLabel}>{t.minutes(minutes)}</Text>
+            <Text style={styles.statLabel}>
+              {record.pausedMs ? t.tracking.savedTime + ' · ' + t.week.min : t.minutes(minutes)}
+            </Text>
           </View>
           <View style={styles.stat} accessibilityLabel={t.setsDone(setsDone, setsPlanned)}>
             <Text style={styles.big}>
@@ -73,12 +88,12 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
 
         <View style={styles.card}>
           <View>
-            <BodyMap primary={[]} figure={figure} maxScale={0.7} />
+            {animate && <BodyMap primary={[]} figure={figure} maxScale={0.7} />}
             <Animated.View
               entering={
                 animate ? FadeIn.duration(MUSCLE_FADE_MS).delay(MUSCLE_DELAY_MS) : undefined
               }
-              style={StyleSheet.absoluteFill}>
+              style={animate && StyleSheet.absoluteFill}>
               <BodyMap primary={primary} secondary={secondary} figure={figure} maxScale={0.7} />
             </Animated.View>
           </View>
@@ -89,15 +104,12 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
         </View>
 
         <View style={styles.card}>
-          {rows.map(({ id, name, setsPlanned: planned, setsDone: done, kg, reps }, index) => {
+          {rows.map((row, index) => {
+            const { id, name, setsPlanned: planned, setsDone: done } = row;
             const skipped = done === 0;
-            const sets = reps
-              ? formatSets(reps, getExercise(id)?.unit ?? 'reps') +
-                (done < planned ? ` · ${t.setsOf(done, planned)}` : '')
-              : t.of(done, planned);
-            const detail = [sets, kg === undefined ? undefined : t.kg(kg)]
-              .filter(Boolean)
-              .join(' · ');
+            const detail =
+              formatPerformance(t, row, getExercise(id)?.unit ?? 'reps') +
+              (row.reps && done < planned ? ' · ' + t.setsOf(done, planned) : '');
             return (
               <Animated.View
                 key={id}
@@ -150,7 +162,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.card,
     borderRadius: Radius.card,
-    padding: Spacing.lg,
+    padding: Spacing.md,
   },
   big: {
     color: Colors.text,
@@ -174,16 +186,12 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: Spacing.md,
+    gap: Spacing.xs,
   },
   rowSkipped: {
     opacity: 0.4,
   },
   rowName: {
-    flex: 1,
     color: Colors.text,
     fontSize: 16,
     fontWeight: '600',

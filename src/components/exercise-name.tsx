@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, Spacing, Typography } from '@/constants/theme';
 import { useLanguage } from '@/lib/language';
 
 export function ExerciseName({ name, onHowTo }: { name: string; onHowTo: () => void }) {
@@ -32,7 +32,6 @@ const styles = StyleSheet.create({
   name: {
     flexShrink: 1,
     color: Colors.text,
-    fontSize: 20,
-    fontWeight: '600',
+    ...Typography.heading,
   },
 });

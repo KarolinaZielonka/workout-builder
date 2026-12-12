@@ -6,7 +6,7 @@ import { BodyMap } from '@/components/body-map';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { Stepper } from '@/components/stepper';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import {
   ALL_EQUIPMENT,
   GROUPS,
@@ -71,6 +71,8 @@ export default function BuildScreen() {
     );
 
   const groups = isFullBody ? FULL_BODY_GROUPS : selected;
+  const minimum = Math.max(MIN_EXERCISES, selected.length);
+  const exerciseCount = Math.max(minimum, count);
   const selectedIds = new Set(groups);
   const highlighted = GROUPS.filter((group) => selectedIds.has(group.id)).flatMap(
     (group) => group.slugs,
@@ -86,9 +88,7 @@ export default function BuildScreen() {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>{t.home.build}</Text>
-        <Text style={styles.subtitle} numberOfLines={1} adjustsFontSizeToFit>
-          {subtitle}
-        </Text>
+        <Text style={styles.subtitle}>{subtitle}</Text>
 
         <View style={styles.card}>
           <BodyMap
@@ -171,8 +171,8 @@ export default function BuildScreen() {
         </View>
         {lengthMode === 'count' ? (
           <Stepper
-            value={count}
-            min={MIN_EXERCISES}
+            value={exerciseCount}
+            min={minimum}
             max={MAX_EXERCISES}
             unit={t.exercises}
             onChange={setCount}
@@ -200,6 +200,15 @@ export default function BuildScreen() {
       </ScrollView>
 
       <ScreenFooter>
+        {groups.length > 0 && (
+          <Text style={styles.selection}>
+            {isFullBody ? t.fullBody : selected.map((group) => t.group[group]).join(' · ')}
+            {'  /  '}
+            {lengthMode === 'count'
+              ? [exerciseCount, t.exercises(exerciseCount)].join(' ')
+              : [minutes, t.week.min].join(' ')}
+          </Text>
+        )}
         <PrimaryButton
           label={groups.length === 0 ? t.build.selectArea : t.build.generate}
           disabled={groups.length === 0}
@@ -210,7 +219,7 @@ export default function BuildScreen() {
                 groups: groups.join(','),
                 equipment: equipment.join(','),
                 ...(lengthMode === 'count'
-                  ? { count: String(count) }
+                  ? { count: String(exerciseCount) }
                   : { minutes: String(minutes) }),
               },
             })
@@ -244,6 +253,9 @@ function EquipmentChip({
 
 const styles = StyleSheet.create({
   screen: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     flex: 1,
     backgroundColor: Colors.background,
   },
@@ -251,10 +263,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingBottom: Spacing.lg,
   },
+  selection: {
+    ...Typography.caption,
+    textAlign: 'center',
+    color: Colors.textDim,
+    marginBottom: Spacing.sm,
+  },
   title: {
     color: Colors.text,
-    fontSize: 34,
-    fontWeight: '700',
+    ...Typography.title,
   },
   subtitle: {
     color: Colors.textDim,
@@ -304,7 +321,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: Spacing.md,
-    borderRadius: 14,
+    borderRadius: Radius.inset,
     borderWidth: 1.5,
     borderColor: Colors.border,
   },
@@ -327,10 +344,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     color: Colors.textDim,
-    fontSize: 13,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    ...Typography.label,
     marginTop: Spacing.lg,
     marginBottom: Spacing.sm,
   },
@@ -360,12 +374,14 @@ const styles = StyleSheet.create({
     color: Colors.text,
   },
   timeChips: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     gap: Spacing.sm,
   },
   timeChip: {
-    flex: 1,
-    height: 56,
+    flexBasis: 64,
+    flexGrow: 1,
+    minHeight: 56,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.pill,

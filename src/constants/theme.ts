@@ -4,7 +4,7 @@ export const Colors = {
   cardRaised: '#26262B',
   border: '#2C2C31',
   text: '#FFFFFF',
-  textDim: '#8E8E93',
+  textDim: '#A6A6AF',
   onAccent: '#0A0A0A',
   danger: '#E5484D',
   bodyFill: '#2E2E34',
@@ -43,5 +43,16 @@ export const Spacing = {
 
 export const Radius = {
   card: 28,
+  inset: 18,
   pill: 999,
 } as const;
+
+export const Typography = {
+  title: { fontSize: 32, fontWeight: '700', letterSpacing: -0.8 },
+  heading: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
+  body: { fontSize: 16, fontWeight: '500' },
+  caption: { fontSize: 14, fontWeight: '500' },
+  label: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 },
+  metric: { fontSize: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  button: { fontSize: 17, fontWeight: '700' },
+} as const satisfies Record<string, import('react-native').TextStyle>;

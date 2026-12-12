@@ -11,14 +11,23 @@ import { useLanguage } from '@/lib/language';
 import { dragWeight, startingWeight, stepWeight } from '@/lib/weight-steps';
 import { useWeights } from '@/lib/weights';
 
-export function WeightRow({ exercise, compact = false }: { exercise: Exercise; compact?: boolean }) {
+export function WeightRow({
+  exercise,
+  compact = false,
+  recorded,
+}: {
+  exercise: Exercise;
+  compact?: boolean;
+  recorded?: { kg: number; onChange: (kg: number) => void };
+}) {
   const { t } = useLanguage();
   const { accent } = useAccent();
   const { saved, save } = useWeights();
   const [draggedKg, setDraggedKg] = useState<number | null>(null);
   const start = startingWeight(exercise);
   const savedKg = saved[exercise.id];
-  const kg = savedKg ?? start ?? 0;
+  const change = (next: number) => (recorded ? recorded.onChange(next) : save(exercise.id, next));
+  const kg = recorded?.kg ?? savedKg ?? start ?? 0;
 
   const pan = usePanGesture({
     runOnJS: true,
@@ -27,7 +36,7 @@ export function WeightRow({ exercise, compact = false }: { exercise: Exercise; c
     onUpdate: (event) => setDraggedKg(dragWeight(kg, event.translationX)),
     onDeactivate: (event) => {
       const next = dragWeight(kg, event.translationX);
-      if (next !== kg) save(exercise.id, next);
+      if (next !== kg) change(next);
     },
     onFinalize: () => setDraggedKg(null),
   });
@@ -41,36 +50,45 @@ export function WeightRow({ exercise, compact = false }: { exercise: Exercise; c
 
   return (
     <View style={styles.container}>
-      <View
-        style={styles.row}
-        accessibilityRole="adjustable"
-        accessibilityLabel={t.weight.forExercise(t.exerciseName(exercise))}
-        accessibilityValue={{ text: t.weight.value(kg) }}>
-        <Text style={styles.label}>{t.weight.label}</Text>
-        <RoundButton
-          symbol="−"
-          label={t.weight.lowerTo(lower)}
-          disabled={lower === kg}
-          onPress={() => save(exercise.id, lower)}
-        />
-        <GestureDetector gesture={pan} touchAction="pan-y">
-          <View style={styles.value}>
-            <Ionicons name="chevron-back" size={18} color={Colors.textDim} />
-            <View style={styles.amount}>
-              <Text style={[styles.number, draggedKg !== null && { color: accent }]}>
-                {t.decimal(shownKg)}
-              </Text>
-              <Text style={styles.unit}>kg</Text>
+      <View style={styles.row}>
+        <View
+          style={styles.labelWrap}
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={({ nativeEvent }) =>
+            change(nativeEvent.actionName === 'increment' ? higher : lower)
+          }
+          accessibilityLabel={t.weight.forExercise(t.exerciseName(exercise))}
+          accessibilityValue={{ text: t.weight.value(kg) }}>
+          <Text style={styles.label}>{t.weight.label}</Text>
+        </View>
+        <View style={styles.controls}>
+          <RoundButton
+            symbol="−"
+            label={t.weight.lowerTo(lower)}
+            disabled={lower === kg}
+            onPress={() => change(lower)}
+          />
+          <GestureDetector gesture={pan} touchAction="pan-y">
+            <View style={styles.value}>
+              <Ionicons name="chevron-back" size={14} color={Colors.textDim} />
+              <View style={styles.amount}>
+                <Text style={[styles.number, draggedKg !== null && { color: accent }]}>
+                  {t.decimal(shownKg)}
+                </Text>
+                <Text style={styles.unit}>kg</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={14} color={Colors.textDim} />
             </View>
-            <Ionicons name="chevron-forward" size={18} color={Colors.textDim} />
-          </View>
-        </GestureDetector>
-        <RoundButton
-          symbol="+"
-          label={t.weight.raiseTo(higher)}
-          disabled={higher === kg}
-          onPress={() => save(exercise.id, higher)}
-        />
+          </GestureDetector>
+          <RoundButton
+            symbol="+"
+            label={t.weight.raiseTo(higher)}
+            disabled={higher === kg}
+            onPress={() => change(higher)}
+          />
+        </View>
       </View>
       {!compact && (
         <Text style={styles.caption}>
@@ -92,11 +110,19 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: Spacing.sm,
   },
+  controls: {
+    flexGrow: 1,
+    flexBasis: 212,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  labelWrap: { flexGrow: 1, flexBasis: 68 },
   label: {
-    flex: 1,
     color: Colors.textDim,
     fontSize: 13,
     fontWeight: '600',
@@ -104,7 +130,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   value: {
-    width: 148,
+    flexGrow: 1,
+    flexBasis: 104,
+    flexShrink: 1,
     minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
@@ -118,7 +146,7 @@ const styles = StyleSheet.create({
   },
   number: {
     color: Colors.text,
-    fontSize: 24,
+    fontSize: 21,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },

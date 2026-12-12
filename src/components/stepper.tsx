@@ -16,17 +16,24 @@ export function Stepper({ value, min, max, unit, onChange }: Props) {
   const label = unit(value);
 
   return (
-    <View
-      style={styles.track}
-      accessibilityRole="adjustable"
-      accessibilityValue={{ min, max, now: value, text: `${value} ${label}` }}>
+    <View style={styles.track}>
       <StepButton
         symbol="−"
         label={t.build.oneFewer(value - 1)}
         disabled={value <= min}
         onPress={() => onChange(value - 1)}
       />
-      <View style={styles.value}>
+      <View
+        accessible
+        style={styles.value}
+        accessibilityRole="adjustable"
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={({ nativeEvent }) =>
+          onChange(
+            Math.max(min, Math.min(max, value + (nativeEvent.actionName === 'increment' ? 1 : -1))),
+          )
+        }
+        accessibilityValue={{ min, max, now: value, text: `${value} ${label}` }}>
         <Text style={styles.number}>{value}</Text>
         <Text style={styles.unit}>{label}</Text>
       </View>

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { useAccent } from '@/lib/accent';
 
 type Props = {
@@ -45,8 +45,8 @@ const styles = StyleSheet.create({
   },
   label: {
     color: Colors.onAccent,
-    fontSize: 17,
-    fontWeight: '700',
+    ...Typography.button,
+    textAlign: 'center',
   },
   labelDisabled: {
     color: Colors.textDim,

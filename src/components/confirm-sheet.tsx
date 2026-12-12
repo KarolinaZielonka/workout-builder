@@ -1,10 +1,11 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/primary-button';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 
 type Props = {
+  children?: React.ReactNode;
   visible: boolean;
   title: string;
   message: string;
@@ -15,6 +16,7 @@ type Props = {
 };
 
 export function ConfirmSheet({
+  children,
   visible,
   title,
   message,
@@ -39,11 +41,12 @@ export function ConfirmSheet({
           onPress={onCancel}
           style={styles.backdrop}
         />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + Spacing.md }]}>
+        <ScrollView style={styles.sheet} contentContainerStyle={styles.content}>
           <Text style={styles.title} accessibilityRole="header">
             {title}
           </Text>
           <Text style={styles.message}>{message}</Text>
+          {children}
           <View style={styles.actions}>
             <PrimaryButton label={confirmLabel} onPress={onConfirm} />
             <Pressable
@@ -53,7 +56,8 @@ export function ConfirmSheet({
               <Text style={styles.cancelLabel}>{cancelLabel}</Text>
             </Pressable>
           </View>
-        </View>
+          <View style={{ height: insets.bottom + Spacing.md }} />
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -68,11 +72,16 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     backgroundColor: Colors.scrim,
   },
+  content: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg },
   sheet: {
     backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.card,
     borderTopRightRadius: Radius.card,
-    padding: Spacing.lg,
+    flexGrow: 0,
+    maxHeight: '90%',
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 560,
   },
   title: {
     color: Colors.text,

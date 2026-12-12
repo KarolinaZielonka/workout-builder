@@ -1,6 +1,6 @@
 import { GROUPS, type GroupId } from '@/data/exercises';
 import type { Translations } from '@/i18n/en';
-import type { SavedWorkout } from '@/lib/history';
+import type { SavedExercise, SavedWorkout } from '@/lib/history';
 
 export function groupsTitle(t: Translations, groups: GroupId[]): string {
   if (groups.length === GROUPS.length) return t.fullBody;
@@ -8,7 +8,10 @@ export function groupsTitle(t: Translations, groups: GroupId[]): string {
 }
 
 export function durationMinutes(workout: SavedWorkout): number {
-  return Math.max(1, Math.round((workout.finishedAt - workout.startedAt) / 60000));
+  return Math.max(
+    1,
+    Math.round((workout.finishedAt - workout.startedAt - (workout.pausedMs ?? 0)) / 60000),
+  );
 }
 
 export function formatSets(reps: number[], unit: 'reps' | 'seconds'): string {
@@ -48,4 +51,16 @@ export function formatElapsed(milliseconds: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
+export function formatPerformance(t: Translations, row: SavedExercise, unit: 'seconds' | 'reps') {
+  const { reps, weights, kg } = row;
+  if (!reps?.length) return t.of(row.setsDone, row.setsPlanned);
+  if (weights?.length && weights.some((value) => value !== weights[0])) {
+    return reps.map((value, i) => formatLoad(t, value, unit, weights[i])).join('  /  ');
+  }
+  const weight = weights?.[0] ?? kg;
+  return [formatSets(reps, unit), weight === undefined ? undefined : t.kg(weight)]
+    .filter(Boolean)
+    .join(' · ');
 }

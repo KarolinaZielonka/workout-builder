@@ -9,25 +9,40 @@ import { useLanguage } from '@/lib/language';
 const VISIBLE_MS = 3000;
 
 type Props = {
-  toast?: { id: number; message: string };
+  toast?: { id: number; message: string; undoLabel?: string; duration?: number };
   onUndo: () => void;
   onDismiss: () => void;
 };
 
 export function UndoToast({ toast, onUndo, onDismiss }: Props) {
   if (!toast) return null;
-  return <Toast key={toast.id} message={toast.message} onUndo={onUndo} onDismiss={onDismiss} />;
+  return (
+    <Toast
+      key={toast.id}
+      message={toast.message}
+      duration={toast.duration}
+      undoLabel={toast.undoLabel}
+      onUndo={onUndo}
+      onDismiss={onDismiss}
+    />
+  );
 }
 
-function Toast({ message, onUndo, onDismiss }: Omit<Props, 'toast'> & { message: string }) {
+function Toast({
+  message,
+  onUndo,
+  onDismiss,
+  undoLabel,
+  duration = VISIBLE_MS,
+}: Omit<Props, 'toast'> & { message: string; undoLabel?: string; duration?: number }) {
   const { t } = useLanguage();
   const { accent } = useAccent();
   const dismiss = useEffectEvent(onDismiss);
 
   useEffect(() => {
-    const timer = setTimeout(() => dismiss(), VISIBLE_MS);
+    const timer = setTimeout(() => dismiss(), duration);
     return () => clearTimeout(timer);
-  }, []);
+  }, [duration]);
 
   return (
     <Animated.View
@@ -40,7 +55,7 @@ function Toast({ message, onUndo, onDismiss }: Omit<Props, 'toast'> & { message:
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t.workout.undoSwap}
+        accessibilityLabel={undoLabel ?? t.workout.undoSwap}
         onPress={onUndo}
         style={({ pressed }) => [styles.undo, pressed && styles.pressed]}>
         <Text style={[styles.undoLabel, { color: accent }]}>{t.workout.undo}</Text>

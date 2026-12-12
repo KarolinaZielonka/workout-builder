@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
 import type { WorkoutRequest } from '@/lib/generator';
+import { readWorkoutData } from '@/lib/storage';
 
 export type SessionSnapshot = {
   request: WorkoutRequest;
@@ -9,28 +10,41 @@ export type SessionSnapshot = {
   sets: number;
   isShort: boolean;
   startedAt: number;
+  pausedMs?: number;
+  pausedAt?: number;
+  hold?: {
+    exerciseId: string;
+    setIndex: number;
+    seconds: number;
+    phase: 'ready' | 'hold';
+    total: number;
+    endsAt: number;
+  };
+  kgBySet?: Record<string, (number | null)[]>;
   repsBySet: Record<string, (number | null)[]>;
   rest?: { exerciseId: string; setIndex: number; endsAt: number };
   openId?: string;
 };
 
 type ActiveSessionContextValue = {
+  loaded: boolean;
   snapshot?: SessionSnapshot;
   save: (snapshot: SessionSnapshot) => void;
   clear: () => void;
 };
 
-const STORAGE_KEY = 'session:v1';
+const STORAGE_KEY = 'session:v2';
 const ABANDONED_AFTER_MS = 12 * 60 * 60 * 1000;
 
 const ActiveSessionContext = createContext<ActiveSessionContextValue | null>(null);
 
 export function ActiveSessionProvider({ children }: { children: ReactNode }) {
+  const [loaded, setLoaded] = useState(false);
   const [snapshot, setSnapshot] = useState<SessionSnapshot>();
 
   useEffect(() => {
     let cancelled = false;
-    AsyncStorage.getItem(STORAGE_KEY)
+    readWorkoutData(STORAGE_KEY)
       .then((raw) => {
         if (cancelled || !raw) return;
         const stored: SessionSnapshot = JSON.parse(raw);
@@ -40,7 +54,10 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
           AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
         }
       })
-      .catch((error) => console.warn('Could not load the workout in progress', error));
+      .catch((error) => console.warn('Could not load the workout in progress', error))
+      .finally(() => {
+        if (!cancelled) setLoaded(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -60,7 +77,11 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
     );
   };
 
-  return <ActiveSessionContext value={{ snapshot, save, clear }}>{children}</ActiveSessionContext>;
+  return (
+    <ActiveSessionContext value={{ loaded, snapshot, save, clear }}>
+      {children}
+    </ActiveSessionContext>
+  );
 }
 
 export function useActiveSession(): ActiveSessionContextValue {

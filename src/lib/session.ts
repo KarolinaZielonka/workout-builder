@@ -1,25 +1,20 @@
 import { useEffect, useEffectEvent, useState } from 'react';
+import { Platform, Vibration } from 'react-native';
 
 import type { Exercise } from '@/data/exercises';
 import type { Translations } from '@/i18n/en';
 import { type SessionSnapshot, useActiveSession } from '@/lib/active-session';
 import { type Plan, prescribe, type WorkoutRequest } from '@/lib/generator';
 import { useLanguage } from '@/lib/language';
-import { prepareRestAlerts } from '@/lib/rest-alert';
 import { useReps } from '@/lib/reps';
+import { prepareRestAlerts } from '@/lib/rest-alert';
 import { useRestAlert } from '@/lib/use-rest-alert';
+import { startingWeight } from '@/lib/weight-steps';
+import { useWeights } from '@/lib/weights';
 
 type Rest = { exerciseId: string; setIndex: number; endsAt: number };
-type Hold = {
-  exerciseId: string;
-  setIndex: number;
-  seconds: number;
-  phase: 'ready' | 'hold';
-  total: number;
-  endsAt: number;
-};
-
-type Progress = Pick<SessionSnapshot, 'startedAt' | 'repsBySet' | 'rest' | 'openId'>;
+type Hold = NonNullable<SessionSnapshot['hold']>;
+type Progress = Omit<SessionSnapshot, 'request' | 'exerciseIds' | 'sets' | 'isShort'>;
 
 const READY_SECONDS = 5;
 
@@ -43,7 +38,11 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Progre
   const [startedAt, setStartedAt] = useState(resumed?.startedAt);
   const [repsBySet, setRepsBySet] = useState(resumed?.repsBySet ?? {});
   const [rest, setRest] = useState<Rest | undefined>(resumed?.rest);
-  const [hold, setHold] = useState<Hold>();
+  const { saved: weights } = useWeights();
+  const [kgBySet, setKgBySet] = useState(resumed?.kgBySet ?? {});
+  const [pausedAt, setPausedAt] = useState(resumed?.pausedAt);
+  const [pausedMs, setPausedMs] = useState(resumed?.pausedMs ?? 0);
+  const [hold, setHold] = useState<Hold | undefined>(resumed?.hold);
   const [openId, setOpenId] = useState(resumed?.openId);
 
   const persist = useEffectEvent((progress: Progress) =>
@@ -56,10 +55,15 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Progre
     }),
   );
   useEffect(() => {
-    if (startedAt !== undefined) persist({ startedAt, repsBySet, rest, openId });
-  }, [startedAt, repsBySet, rest, openId]);
+    if (startedAt !== undefined)
+      persist({ startedAt, repsBySet, rest, openId, kgBySet, pausedAt, pausedMs, hold });
+  }, [startedAt, repsBySet, rest, openId, kgBySet, pausedAt, pausedMs, hold]);
 
-  useRestAlert(rest?.endsAt, t.alert.title, restAlertBody(t, workout, repsBySet, rest));
+  useRestAlert(
+    pausedAt ? undefined : rest?.endsAt,
+    t.alert.title,
+    restAlertBody(t, workout, repsBySet, rest),
+  );
 
   const allSets = Object.values(repsBySet).flat();
   const currentId = workout.find((exercise) => repsBySet[exercise.id]?.includes(null))?.id;
@@ -75,13 +79,23 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Progre
       ),
     );
     setStartedAt(Date.now());
-    prepareRestAlerts(t.alert.channel).catch((error) => console.warn('Could not set up rest alerts', error));
+    prepareRestAlerts(t.alert.channel).catch((error) =>
+      console.warn('Could not set up rest alerts', error),
+    );
   };
 
-  const recordSet = (exerciseId: string, setIndex: number, reps: number | null) => {
+  const recordSet = (exerciseId: string, setIndex: number, reps: number | null, kg?: number) => {
+    setKgBySet((current) => ({
+      ...current,
+      [exerciseId]: repsBySet[exerciseId].map((_, i) =>
+        i === setIndex ? (kg ?? null) : (current[exerciseId]?.[i] ?? null),
+      ),
+    }));
     const next = {
       ...repsBySet,
-      [exerciseId]: repsBySet[exerciseId].map((value, index) => (index === setIndex ? reps : value)),
+      [exerciseId]: repsBySet[exerciseId].map((value, index) =>
+        index === setIndex ? reps : value,
+      ),
     };
     setRepsBySet(next);
     return next;
@@ -89,7 +103,12 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Progre
 
   const completeSet = (exercise: Exercise, setIndex: number, reps: number) => {
     const exerciseId = exercise.id;
-    const next = recordSet(exerciseId, setIndex, reps);
+    const next = recordSet(
+      exerciseId,
+      setIndex,
+      reps,
+      weights[exerciseId] ?? startingWeight(exercise),
+    );
     const isWorkoutDone = !Object.values(next).flat().includes(null);
     const { restSeconds } = prescribe(exercise);
     setOpenId(exerciseId);
@@ -144,7 +163,7 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Progre
   const stopHold = () => {
     if (!hold) return;
     const left = Math.ceil((hold.endsAt - Date.now()) / 1000);
-    endHold(hold.phase === 'hold' ? hold.seconds - left : 0);
+    endHold(hold.phase === 'hold' ? hold.seconds - Math.max(0, left) : 0);
   };
 
   const endRest = () => {
@@ -155,16 +174,46 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Progre
     }
   };
 
+  const expire = useEffectEvent(() => {
+    Vibration.vibrate(
+      hold?.phase === 'ready'
+        ? undefined
+        : Platform.OS === 'android'
+          ? [0, 400, 250, 400]
+          : [0, 700],
+    );
+    if (hold) advanceHold();
+    else endRest();
+  });
+  const endsAt = hold?.endsAt ?? rest?.endsAt;
+  useEffect(() => {
+    if (endsAt === undefined || pausedAt !== undefined) return;
+    const timeout = setTimeout(() => expire(), Math.max(0, endsAt - Date.now()));
+    return () => clearTimeout(timeout);
+  }, [endsAt, pausedAt]);
+
+  const resume = () => {
+    if (pausedAt === undefined) return;
+    const delay = Math.max(0, Date.now() - pausedAt);
+    setPausedMs(pausedMs + delay);
+    if (rest) setRest({ ...rest, endsAt: rest.endsAt + delay });
+    if (hold) setHold({ ...hold, endsAt: hold.endsAt + delay });
+    setPausedAt(undefined);
+  };
+
   const stop = () => {
-    if (startedAt === undefined) return undefined;
     setStartedAt(undefined);
     setRest(undefined);
     setHold(undefined);
     clearSnapshot();
-    return { startedAt, finishedAt: Date.now() };
   };
 
   return {
+    kgBySet,
+    pausedMs,
+    pausedAt,
+    pause: () => setPausedAt(Date.now()),
+    resume,
     startedAt,
     repsBySet,
     rest,
@@ -174,17 +223,13 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Progre
     completedSets: allSets.filter((reps) => reps !== null).length,
     start,
     toggleSet,
-    changeReps: (exerciseId: string, setIndex: number, reps: number) => {
-      recordSet(exerciseId, setIndex, reps);
-    },
+    editSet: recordSet,
     endRest,
     startHold,
-    advanceHold,
     stopHold,
     stop,
     open: (exerciseId?: string) => {
-      setHold(undefined);
-      setOpenId(exerciseId);
+      if (!hold) setOpenId(exerciseId);
     },
   };
 }

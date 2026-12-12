@@ -29,38 +29,43 @@ export function RepsRow({ exercise, compact = false, recorded }: Props) {
 
   return (
     <View style={styles.container}>
-      <View
-        style={styles.row}
-        accessibilityRole="adjustable"
-        accessibilityLabel={
-          recorded
-            ? t.reps.doneIn(unit, recorded.setNumber, name)
-            : t.reps.perSet(unit, name)
-        }
-        accessibilityValue={{ text: t.amount(value, unit) }}>
-        <Text style={styles.label}>{label}</Text>
-        <RoundButton
-          symbol="−"
-          label={t.reps.lowerTo(lower, unit)}
-          disabled={lower === value}
-          onPress={() => change(lower)}
-        />
-        <View style={styles.value}>
-          <View style={styles.amount}>
-            <Text style={styles.number}>{value}</Text>
-            {isTimed && <Text style={styles.unit}>s</Text>}
-          </View>
+      <View style={styles.row}>
+        <View
+          style={styles.labelWrap}
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={({ nativeEvent }) =>
+            change(nativeEvent.actionName === 'increment' ? higher : lower)
+          }
+          accessibilityLabel={
+            recorded ? t.reps.doneIn(unit, recorded.setNumber, name) : t.reps.perSet(unit, name)
+          }
+          accessibilityValue={{ text: t.amount(value, unit) }}>
+          <Text style={styles.label}>{label}</Text>
         </View>
-        <RoundButton
-          symbol="+"
-          label={t.reps.raiseTo(higher, unit)}
-          disabled={higher === value}
-          onPress={() => change(higher)}
-        />
+        <View style={styles.controls}>
+          <RoundButton
+            symbol="−"
+            label={t.reps.lowerTo(lower, unit)}
+            disabled={lower === value}
+            onPress={() => change(lower)}
+          />
+          <View style={styles.value}>
+            <View style={styles.amount}>
+              <Text style={styles.number}>{value}</Text>
+              {isTimed && <Text style={styles.unit}>s</Text>}
+            </View>
+          </View>
+          <RoundButton
+            symbol="+"
+            label={t.reps.raiseTo(higher, unit)}
+            disabled={higher === value}
+            onPress={() => change(higher)}
+          />
+        </View>
       </View>
-      {!compact && !recorded && (
-        <Text style={styles.caption}>{t.reps.aim(target, unit)}</Text>
-      )}
+      {!compact && !recorded && <Text style={styles.caption}>{t.reps.aim(target, unit)}</Text>}
     </View>
   );
 }
@@ -75,11 +80,19 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: Spacing.sm,
   },
+  controls: {
+    flexGrow: 1,
+    flexBasis: 212,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  labelWrap: { flexGrow: 1, flexBasis: 68 },
   label: {
-    flex: 1,
     color: Colors.textDim,
     fontSize: 13,
     fontWeight: '600',
@@ -87,7 +100,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   value: {
-    width: 148,
+    flexGrow: 1,
+    flexBasis: 104,
+    flexShrink: 1,
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',

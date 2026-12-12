@@ -5,12 +5,13 @@ import { ExerciseName } from '@/components/exercise-name';
 import { RepsRow } from '@/components/reps-row';
 import { SetCircles } from '@/components/set-circles';
 import { WeightRow } from '@/components/weight-row';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import type { Exercise } from '@/data/exercises';
 import type { Translations } from '@/i18n/en';
 import { useAccent } from '@/lib/accent';
-import { formatLoad, formatSets } from '@/lib/format';
+import { formatLoad, formatPerformance, formatSets } from '@/lib/format';
 import { prescribe } from '@/lib/generator';
+import { useHistory } from '@/lib/history';
 import { useLanguage } from '@/lib/language';
 import { useReps } from '@/lib/reps';
 import { startingWeight } from '@/lib/weight-steps';
@@ -24,9 +25,7 @@ type Props = {
   hold?: { phase: 'ready' | 'hold'; total: number; endsAt: number };
   nextExercise?: Exercise;
   onToggleSet: (setIndex: number) => void;
-  onChangeReps: (setIndex: number, reps: number) => void;
-  onRestOver: () => void;
-  onHoldOver: () => void;
+  weights?: (number | null)[];
   onHowTo: () => void;
 };
 
@@ -55,23 +54,17 @@ function describe(
     : t.active.loadAndRest(state.load, state.restSeconds);
 }
 
-function timerFor(
-  t: Translations,
-  hold: Props['hold'],
-  rest: Props['rest'],
-  restSeconds: number,
-) {
+function timerFor(t: Translations, hold: Props['hold'], rest: Props['rest'], restSeconds: number) {
   if (hold) {
     const isReady = hold.phase === 'ready';
     return {
       seconds: hold.total,
       endsAt: hold.endsAt,
       unit: isReady ? t.active.readyUnit : t.active.holdUnit,
-      buzzes: isReady ? (1 as const) : (2 as const),
     };
   }
   if (rest) {
-    return { seconds: restSeconds, endsAt: rest.endsAt, unit: t.active.restUnit, buzzes: 2 as const };
+    return { seconds: restSeconds, endsAt: rest.endsAt, unit: t.active.restUnit };
   }
   return undefined;
 }
@@ -84,9 +77,7 @@ export function ActiveExercise({
   hold,
   nextExercise,
   onToggleSet,
-  onChangeReps,
-  onRestOver,
-  onHoldOver,
+  weights,
   onHowTo,
 }: Props) {
   const { t } = useLanguage();
@@ -103,8 +94,10 @@ export function ActiveExercise({
   );
   const nextIndex = sets.indexOf(null);
   const isComplete = nextIndex === -1;
-  const editIndex = rest?.setIndex ?? (isComplete ? sets.length - 1 : undefined);
-  const editReps = editIndex === undefined ? null : sets[editIndex];
+  const { workouts } = useHistory();
+  const previous = workouts
+    .find((item) => item.exercises.some((row) => row.id === exercise.id && row.setsDone > 0))
+    ?.exercises.find((row) => row.id === exercise.id);
   const timer = timerFor(t, hold, rest, restSeconds);
   const detail = describe(t, {
     holdPhase: hold?.phase,
@@ -122,51 +115,59 @@ export function ActiveExercise({
 
   return (
     <View style={[styles.card, { borderColor: accent }]}>
-      <Text style={styles.group}>
-        {position} · {t.group[exercise.group]}
-      </Text>
+      <View style={styles.header}>
+        <Text style={[styles.group, { color: accent }]}>
+          {position} · {t.group[exercise.group]}
+        </Text>
+        <Text style={styles.set}>
+          {isComplete ? t.done : t.active.setOf(nextIndex + 1, sets.length)}
+        </Text>
+      </View>
       <ExerciseName name={name} onHowTo={onHowTo} />
       <View style={styles.hero}>
-        {timer && (
+        {timer ? (
           <Countdown
             key={timer.endsAt}
             seconds={timer.seconds}
             endsAt={timer.endsAt}
             unit={timer.unit}
-            buzzes={timer.buzzes}
-            onOver={hold ? onHoldOver : onRestOver}
           />
+        ) : (
+          <Text style={[styles.big, { color: accent }]}>{isComplete ? detail : load}</Text>
         )}
-        {!timer && (
-          <View style={styles.numbers}>
-            <Text style={styles.big}>{isComplete ? t.done : t.active.set(nextIndex + 1)}</Text>
-            {!isComplete && <Text style={styles.unit}>{t.ofTotal(sets.length)}</Text>}
-          </View>
+        {timer && <Text style={styles.detail}>{detail}</Text>}
+        {!timer && !isComplete && (
+          <Text style={styles.detail}>
+            {t.workout.rest} · {restSeconds} s
+          </Text>
         )}
       </View>
-      <Text style={styles.detail} numberOfLines={1}>
-        {detail}
-      </Text>
-      <SetCircles
-        exerciseName={name}
-        reps={sets}
-        unit={exercise.unit}
-        onToggle={onToggleSet}
-      />
-      <RepsRow
-        exercise={exercise}
-        compact
-        recorded={
-          editIndex === undefined || editReps === null
-            ? undefined
-            : {
-                setNumber: editIndex + 1,
-                reps: editReps,
-                onChange: (reps) => onChangeReps(editIndex, reps),
-              }
-        }
-      />
-      <WeightRow exercise={exercise} compact />
+      {previous && (
+        <Text style={styles.detail}>
+          {t.tracking.last} · {formatPerformance(t, previous, exercise.unit)}
+        </Text>
+      )}
+      {!hold && (
+        <>
+          <SetCircles
+            exerciseName={name}
+            reps={sets}
+            weights={weights}
+            unit={exercise.unit}
+            onToggle={onToggleSet}
+          />
+          {sets.some((value) => value !== null) && (
+            <Text style={styles.hint}>{t.tracking.editHint}</Text>
+          )}
+          {!isComplete && (
+            <>
+              {rest && <Text style={styles.next}>{t.tracking.next}</Text>}
+              <RepsRow exercise={exercise} compact />
+              <WeightRow exercise={exercise} compact />
+            </>
+          )}
+        </>
+      )}
     </View>
   );
 }
@@ -175,42 +176,31 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.card,
     borderRadius: Radius.card,
-    padding: Spacing.lg,
-    borderWidth: 1.5,
+    padding: Spacing.md,
+    borderWidth: 1,
   },
-  group: {
-    color: Colors.textDim,
-    fontSize: 13,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-  },
-  hero: {
-    height: 62,
-    marginTop: Spacing.sm,
-  },
-  numbers: {
+  header: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 6,
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
   },
-  big: {
-    color: Colors.text,
-    fontSize: 40,
-    lineHeight: 48,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  unit: {
-    color: Colors.textDim,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  detail: {
-    color: Colors.textDim,
-    fontSize: 15,
-    fontWeight: '600',
+  group: { ...Typography.label },
+  set: { ...Typography.caption, color: Colors.text },
+  hero: {
     marginTop: Spacing.sm,
-    fontVariant: ['tabular-nums'],
+    padding: Spacing.md,
+    borderRadius: Radius.inset,
+    backgroundColor: Colors.background,
   },
+  big: { ...Typography.metric },
+  detail: { ...Typography.caption, color: Colors.textDim, marginTop: Spacing.sm },
+  hint: {
+    ...Typography.caption,
+    color: Colors.textDim,
+    marginTop: Spacing.sm,
+    textAlign: 'center',
+  },
+  next: { ...Typography.label, color: Colors.text, marginTop: Spacing.md },
 });
