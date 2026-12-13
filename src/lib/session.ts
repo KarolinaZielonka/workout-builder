@@ -7,7 +7,6 @@ import { type Plan, prescribe, type WorkoutRequest } from '@/lib/generator';
 import { useLanguage } from '@/lib/language';
 import { useReps } from '@/lib/reps';
 import { prepareRestAlerts } from '@/lib/rest-alert';
-import { useRestAlert } from '@/lib/use-rest-alert';
 import { startingWeight } from '@/lib/weight-steps';
 import { useWeights } from '@/lib/weights';
 
@@ -31,16 +30,6 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Sessio
     kgBySet = {},
   } = state ?? {};
 
-  const resting = rest && workout.find((item) => item.id === rest.exerciseId);
-  const next = resting ? repsBySet[resting.id].indexOf(null) : -1;
-  useRestAlert(
-    pausedAt !== undefined ? undefined : rest?.endsAt,
-    t.alert.title,
-    resting && next !== -1
-      ? t.alert.nextSet(next + 1, t.exerciseName(resting))
-      : t.alert.nextExercise,
-  );
-
   const start = () => {
     const startedAt = Date.now();
     setSessionId(startedAt);
@@ -56,7 +45,7 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Sessio
         repsBySet: Object.fromEntries(exerciseIds.map((id) => [id, Array(sets).fill(null)])),
       },
     });
-    prepareRestAlerts(t.alert.channel).catch((error) =>
+    prepareRestAlerts(t).catch((error) =>
       console.warn('Could not set up rest alerts', error),
     );
   };

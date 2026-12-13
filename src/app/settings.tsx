@@ -19,60 +19,63 @@ export default function SettingsScreen() {
   const { id: accentId, setAccent } = useAccent();
 
   return (
-    <ScrollView
-      nestedScrollEnabled
-      style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}
-      showsVerticalScrollIndicator={false}>
-      {IS_SHEET && <View style={styles.grabber} />}
-      <Text style={styles.title} accessibilityRole="header">
-        {t.settings.title}
-      </Text>
-
-      <Text style={styles.sectionLabel}>{t.languageLabel}</Text>
-      <Segments
-        label={t.languageLabel}
-        options={LANGUAGE_OPTIONS}
-        value={language}
-        onChange={setLanguage}
-      />
-
-      <Text style={styles.sectionLabel}>{t.settings.figure}</Text>
-      <Segments
-        label={t.settings.figure}
-        options={[
-          { id: 'female', label: t.settings.female },
-          { id: 'male', label: t.settings.male },
-        ]}
-        value={figure}
-        onChange={setFigure}
-      />
-
-      <Text style={styles.sectionLabel}>{t.settings.colour}</Text>
-      <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel={t.settings.colour}>
-        {ACCENT_IDS.map((id) => {
-          const isSelected = id === accentId;
-          return (
-            <Pressable
-              key={id}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: isSelected }}
-              accessibilityLabel={t.settings.colours[id]}
-              onPress={() => setAccent(id)}
-              style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>
-              <View
-                style={[
-                  styles.swatch,
-                  { backgroundColor: Accents[id].accent },
-                  isSelected && styles.swatchSelected,
-                ]}>
-                {isSelected && <Ionicons name="checkmark" size={24} color={Colors.onAccent} />}
-              </View>
-            </Pressable>
-          );
-        })}
+    <View style={styles.screen}>
+      <View style={styles.header}>
+        {Platform.OS === 'android' && <View style={styles.grabber} />}
+        <Text style={styles.title} accessibilityRole="header">
+          {t.settings.title}
+        </Text>
       </View>
-    </ScrollView>
+      <ScrollView
+        nestedScrollEnabled
+        bounces={false}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}
+        showsVerticalScrollIndicator={false}>
+        <Text style={styles.sectionLabel}>{t.languageLabel}</Text>
+        <Segments
+          label={t.languageLabel}
+          options={LANGUAGE_OPTIONS}
+          value={language}
+          onChange={setLanguage}
+        />
+
+        <Text style={styles.sectionLabel}>{t.settings.figure}</Text>
+        <Segments
+          label={t.settings.figure}
+          options={[
+            { id: 'female', label: t.settings.female },
+            { id: 'male', label: t.settings.male },
+          ]}
+          value={figure}
+          onChange={setFigure}
+        />
+
+        <Text style={styles.sectionLabel}>{t.settings.colour}</Text>
+        <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel={t.settings.colour}>
+          {ACCENT_IDS.map((id) => {
+            const isSelected = id === accentId;
+            return (
+              <Pressable
+                key={id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={t.settings.colours[id]}
+                onPress={() => setAccent(id)}
+                style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>
+                <View
+                  style={[
+                    styles.swatch,
+                    { backgroundColor: Accents[id].accent },
+                    isSelected && styles.swatchSelected,
+                  ]}>
+                  {isSelected && <Ionicons name="checkmark" size={24} color={Colors.onAccent} />}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -81,8 +84,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: IS_SHEET ? Colors.card : Colors.background,
   },
+  header: {
+    paddingTop: Platform.OS === 'ios' ? Spacing.lg : Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+  },
   content: {
-    paddingTop: Spacing.sm,
     paddingHorizontal: Spacing.lg,
   },
   grabber: {

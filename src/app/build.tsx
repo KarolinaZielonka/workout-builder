@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BodyMap } from '@/components/body-map';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
+import { Segments } from '@/components/segments';
 import { Stepper } from '@/components/stepper';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import {
@@ -12,9 +13,10 @@ import {
   GROUPS,
   groupForSlug,
   type GroupId,
-  type SelectableEquipment,
+  type EquipmentClass,
 } from '@/data/exercises';
 import { useAccent } from '@/lib/accent';
+import { equipmentIssue } from '@/lib/equipment';
 import { useFigure } from '@/lib/figure';
 import {
   DEFAULT_EXERCISES,
@@ -30,8 +32,6 @@ const MAX_GROUPS = 3;
 
 type LengthMode = 'count' | 'minutes';
 
-const LENGTH_MODES: LengthMode[] = ['count', 'minutes'];
-
 export default function BuildScreen() {
   const router = useRouter();
   const { figure } = useFigure();
@@ -39,7 +39,7 @@ export default function BuildScreen() {
   const selectedStyle = { backgroundColor: accent };
   const { t } = useLanguage();
   const [selected, setSelected] = useState<GroupId[]>([]);
-  const [equipment, setEquipment] = useState<SelectableEquipment[]>(ALL_EQUIPMENT);
+  const [equipment, setEquipment] = useState<EquipmentClass[]>(ALL_EQUIPMENT);
   const [count, setCount] = useState(DEFAULT_EXERCISES);
   const [isFullBody, setIsFullBody] = useState(false);
   const [lengthMode, setLengthMode] = useState<LengthMode>('count');
@@ -64,13 +64,8 @@ export default function BuildScreen() {
     setIsFullBody(!isFullBody);
   };
 
-  const hasAllEquipment = equipment.length === ALL_EQUIPMENT.length;
-  const toggleEquipment = (id: SelectableEquipment) =>
-    setEquipment((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    );
-
   const groups = isFullBody ? FULL_BODY_GROUPS : selected;
+  const equipmentHint = equipmentIssue(t, selected, equipment);
   const minimum = Math.max(MIN_EXERCISES, selected.length);
   const exerciseCount = Math.max(minimum, count);
   const selectedIds = new Set(groups);
@@ -131,44 +126,23 @@ export default function BuildScreen() {
           })}
         </View>
 
-        <Text style={styles.sectionLabel}>{t.build.equipment}</Text>
-        <View style={styles.equipmentChips}>
-          <EquipmentChip
-            label={t.build.all}
-            checked={hasAllEquipment}
-            onPress={() => setEquipment(hasAllEquipment ? [] : ALL_EQUIPMENT)}
-          />
-          {ALL_EQUIPMENT.map((id) => (
-            <EquipmentChip
-              key={id}
-              label={t.equipmentOption[id]}
-              checked={equipment.includes(id)}
-              onPress={() => toggleEquipment(id)}
-            />
-          ))}
-        </View>
-        <Text style={styles.hint}>
-          {equipment.length === 0 ? t.build.bodyweightOnly : t.build.bodyweightIncluded}
-        </Text>
+        <EquipmentPicker
+          equipment={equipment}
+          onChange={setEquipment}
+          equipmentHint={equipmentHint}
+        />
 
         <Text style={styles.sectionLabel}>{t.build.length}</Text>
-        <View style={styles.segments} accessibilityRole="radiogroup">
-          {LENGTH_MODES.map((mode) => {
-            const isSelected = lengthMode === mode;
-            return (
-              <Pressable
-                key={mode}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: isSelected }}
-                onPress={() => setLengthMode(mode)}
-                style={[styles.segment, isSelected && styles.segmentSelected]}>
-                <Text style={[styles.segmentLabel, isSelected && styles.segmentLabelSelected]}>
-                  {mode === 'count' ? t.build.byExercises : t.build.byTime}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Segments<LengthMode>
+          variant="neutral"
+          label={t.build.length}
+          options={[
+            { id: 'count', label: t.build.byExercises },
+            { id: 'minutes', label: t.build.byTime },
+          ]}
+          value={lengthMode}
+          onChange={setLengthMode}
+        />
         {lengthMode === 'count' ? (
           <Stepper
             value={exerciseCount}
@@ -210,8 +184,14 @@ export default function BuildScreen() {
           </Text>
         )}
         <PrimaryButton
-          label={groups.length === 0 ? t.build.selectArea : t.build.generate}
-          disabled={groups.length === 0}
+          label={
+            groups.length === 0
+              ? t.build.selectArea
+              : equipmentHint
+                ? t.build.selectEquipment
+                : t.build.generate
+          }
+          disabled={groups.length === 0 || !!equipmentHint}
           onPress={() =>
             router.push({
               pathname: '/workout',
@@ -227,6 +207,47 @@ export default function BuildScreen() {
         />
       </ScreenFooter>
     </View>
+  );
+}
+
+function EquipmentPicker({
+  equipment,
+  onChange,
+  equipmentHint,
+}: {
+  equipment: EquipmentClass[];
+  onChange: (selection: EquipmentClass[]) => void;
+  equipmentHint?: string;
+}) {
+  const { t } = useLanguage();
+  const allSelected = equipment.length === ALL_EQUIPMENT.length;
+  return (
+    <>
+      <Text style={styles.sectionLabel}>{t.build.equipment}</Text>
+      <View style={styles.equipmentChips}>
+        <EquipmentChip
+          label={t.build.all}
+          checked={allSelected}
+          onPress={() => onChange(allSelected ? [] : ALL_EQUIPMENT)}
+        />
+        {ALL_EQUIPMENT.map((id) => {
+          const checked = equipment.includes(id);
+          return (
+            <EquipmentChip
+              key={id}
+              label={t.equipmentOption[id]}
+              checked={checked}
+              onPress={() =>
+                onChange(checked ? equipment.filter((item) => item !== id) : [...equipment, id])
+              }
+            />
+          );
+        })}
+      </View>
+      {equipmentHint && (
+        <Text style={styles.hint} accessibilityLiveRegion="polite">{equipmentHint}</Text>
+      )}
+    </>
   );
 }
 
@@ -347,31 +368,6 @@ const styles = StyleSheet.create({
     ...Typography.label,
     marginTop: Spacing.lg,
     marginBottom: Spacing.sm,
-  },
-  segments: {
-    flexDirection: 'row',
-    backgroundColor: Colors.card,
-    borderRadius: Radius.pill,
-    padding: Spacing.xs,
-    marginBottom: Spacing.sm,
-  },
-  segment: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: Radius.pill,
-  },
-  segmentSelected: {
-    backgroundColor: Colors.cardRaised,
-  },
-  segmentLabel: {
-    color: Colors.textDim,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  segmentLabelSelected: {
-    color: Colors.text,
   },
   timeChips: {
     flexWrap: 'wrap',

@@ -8,6 +8,7 @@
     "scheme": "workoutbuilder",
     "userInterfaceStyle": "dark",
     "android": {
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
       "adaptiveIcon": {
         "backgroundColor": "#050506",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

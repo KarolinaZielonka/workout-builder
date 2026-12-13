@@ -14,7 +14,7 @@ test('time-limited plans respect equipment, avoid duplicates and stay in budget'
     );
     assert.ok(workout.length);
     assert.equal(new Set(workout.map((item) => item.id)).size, workout.length);
-    assert.ok(workout.every((item) => ['bodyweight', 'dumbbell'].includes(item.equipment)));
+    assert.ok(workout.every((item) => item.equipment === 'dumbbell'));
     const duration = workout.reduce(
       (sum, item) => sum + sets * (40 + prescribe(item).restSeconds),
       0,
@@ -44,4 +44,26 @@ test('dragging snaps to half kilos and never exceeds the allowed range', () => {
   const dumbbell = { equipment: 'dumbbell' };
   assert.equal(stepWeight(dumbbell, 10, -1), 9);
   assert.equal(stepWeight(dumbbell, 10, 1), 12.5);
+});
+
+test('bodyweight only stays equipment-free when generating and swapping', () => {
+  const request = { groups: ['chest', 'legs'], equipment: ['bodyweight'], count: 4 };
+  const { workout } = generatePlan(exercises, request, () => 0);
+  assert.equal(workout.length, request.count);
+  assert.ok(workout.every((exercise) => exercise.equipment === 'bodyweight'));
+  const replacement = swapExercise(exercises, workout, 0, request.equipment, () => 0);
+  assert.equal(replacement?.equipment, 'bodyweight');
+});
+
+test('deselecting bodyweight excludes it from plans and swaps even when choices run out', () => {
+  const request = { groups: ['chest'], equipment: ['dumbbell'], count: 3 };
+  const dumbbell = exercises.find((e) => e.group === 'chest' && e.equipment === 'dumbbell');
+  const pool = [dumbbell, ...exercises.filter((e) => e.equipment === 'bodyweight')];
+  const { workout, isShort } = generatePlan(pool, request, () => 0);
+  assert.deepEqual(workout, [dumbbell]);
+  assert.equal(isShort, true);
+  assert.equal(swapExercise(pool, workout, 0, request.equipment), undefined);
+
+  const mixed = generatePlan(pool, { ...request, equipment: ['dumbbell', 'bodyweight'] }, () => 0);
+  assert.deepEqual(mixed.workout.map((e) => e.equipment), ['dumbbell', 'bodyweight', 'bodyweight']);
 });

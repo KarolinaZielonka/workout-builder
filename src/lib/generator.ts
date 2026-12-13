@@ -1,4 +1,4 @@
-import type { Exercise, GroupId, SelectableEquipment } from '@/data/exercises';
+import type { Exercise, GroupId, EquipmentClass } from '@/data/exercises';
 
 export type Prescription = {
   sets: number;
@@ -9,7 +9,7 @@ export type Prescription = {
 
 export type WorkoutRequest = {
   groups: GroupId[];
-  equipment: SelectableEquipment[];
+  equipment: EquipmentClass[];
   count: number;
   minutes?: number;
 };
@@ -48,8 +48,8 @@ export const DEFAULT_SETS = 3;
 const REDUCED_SETS = 2;
 const UNUSED_TIME_NOTICE_SECONDS = 300;
 
-function isAvailable(exercise: Exercise, equipment: SelectableEquipment[]): boolean {
-  return exercise.equipment === 'bodyweight' || equipment.includes(exercise.equipment);
+function isAvailable(exercise: Exercise, equipment: EquipmentClass[]): boolean {
+  return equipment.includes(exercise.equipment);
 }
 
 function pickRandom<T>(items: T[], random: Random): T {
@@ -161,7 +161,7 @@ export function swapExercise(
   exercises: Exercise[],
   workout: Exercise[],
   index: number,
-  equipment: SelectableEquipment[],
+  equipment: EquipmentClass[],
   random: Random = Math.random,
 ): Exercise | undefined {
   const current = workout[index];

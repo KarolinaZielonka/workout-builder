@@ -4,6 +4,7 @@ import { createContext, use, useEffect, useReducer, type Dispatch, type ReactNod
 import type { WorkoutRequest } from '@/lib/generator';
 import { sessionReducer, type SessionAction } from '@/lib/session-reducer';
 import { readSession } from '@/lib/storage';
+import { useRestAlert } from '@/lib/use-rest-alert';
 
 export type SessionSnapshot = {
   request: WorkoutRequest;
@@ -34,7 +35,7 @@ type ActiveSessionContextValue = {
   clear: () => void;
 };
 
-const STORAGE_KEY = 'session:v2';
+const STORAGE_KEY = 'session:v3';
 const ABANDONED_AFTER_MS = 12 * 60 * 60 * 1000;
 
 const ActiveSessionContext = createContext<ActiveSessionContextValue | null>(null);
@@ -56,6 +57,8 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
     loaded: false,
     dirty: false,
   });
+  useRestAlert(snapshot);
+
   useEffect(() => {
     let cancelled = false;
     readSession(STORAGE_KEY)

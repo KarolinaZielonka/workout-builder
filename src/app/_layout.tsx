@@ -79,6 +79,8 @@ export default function RootLayout() {
                                 : {
                                     presentation: 'formSheet',
                                     headerShown: false,
+                                    gestureEnabled: true,
+                                    sheetGrabberVisible: true,
                                     sheetAllowedDetents: [0.7],
                                     sheetCornerRadius: Radius.card,
                                     contentStyle: { backgroundColor: Colors.card },

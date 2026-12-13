@@ -4,17 +4,24 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAccent } from '@/lib/accent';
 
 type Props<T extends string> = {
+  variant?: 'accent' | 'neutral';
   label: string;
   options: { id: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
 };
 
-export function Segments<T extends string>({ label, options, value, onChange }: Props<T>) {
+export function Segments<T extends string>({
+  label, options, value, onChange, variant = 'accent',
+}: Props<T>) {
   const { accent } = useAccent();
 
+  const neutral = variant === 'neutral';
   return (
-    <View style={styles.track} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View
+      style={[styles.track, neutral && styles.neutralTrack]}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}>
       {options.map((option) => {
         const isSelected = option.id === value;
         return (
@@ -25,10 +32,12 @@ export function Segments<T extends string>({ label, options, value, onChange }: 
             onPress={() => onChange(option.id)}
             style={({ pressed }) => [
               styles.option,
-              isSelected && { backgroundColor: accent },
+              isSelected && { backgroundColor: neutral ? Colors.cardRaised : accent },
               pressed && styles.pressed,
             ]}>
-            <Text style={[styles.label, isSelected && styles.labelSelected]}>{option.label}</Text>
+            <Text style={[styles.label, isSelected && (neutral ? styles.neutralLabel : styles.labelSelected)]}>
+              {option.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -43,6 +52,13 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     backgroundColor: Colors.cardRaised,
   },
+  neutralTrack: {
+    backgroundColor: Colors.card,
+    marginBottom: Spacing.sm,
+  },
+  neutralLabel: {
+    color: Colors.text,
+  },
   option: {
     flex: 1,
     minHeight: 44,
@@ -54,6 +70,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   label: {
+    textAlign: 'center',
     color: Colors.textDim,
     fontSize: 15,
     fontWeight: '600',

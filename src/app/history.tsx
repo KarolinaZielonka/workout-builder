@@ -91,30 +91,25 @@ export default function HistoryScreen() {
                   <Ionicons name="trash-outline" size={22} color={Colors.text} />
                 </Pressable>
               )}>
-              <View style={styles.item}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityHint={t.history.rowHint}
-                  onPress={() =>
-                    router.push({ pathname: '/summary/[id]', params: { id: workout.id } })
-                  }
-                  style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-                  <Text style={styles.rowName} numberOfLines={1}>
-                    {name}
-                  </Text>
-                  <Text style={styles.rowDetail}>
-                    {formatDay(t, workout.finishedAt, now)} · {durationMinutes(workout)} min
-                    {effort}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.history.deleteWorkout(name)}
-                  style={styles.trash}
-                  onPress={() => deleteWorkout(workout)}>
-                  <Ionicons name="trash-outline" size={20} color={Colors.textDim} />
-                </Pressable>
-              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityActions={[{ name: 'delete', label: t.history.deleteWorkout(name) }]}
+                onAccessibilityAction={({ nativeEvent }) => {
+                  if (nativeEvent.actionName === 'delete') deleteWorkout(workout);
+                }}
+                accessibilityHint={t.history.rowHint}
+                onPress={() =>
+                  router.push({ pathname: '/summary/[id]', params: { id: workout.id } })
+                }
+                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
+                <Text style={styles.rowName} numberOfLines={1}>
+                  {name}
+                </Text>
+                <Text style={styles.rowDetail}>
+                  {formatDay(t, workout.finishedAt, now)} · {durationMinutes(workout)} min
+                  {effort}
+                </Text>
+              </Pressable>
             </Swipeable>
           );
         }}
@@ -176,15 +171,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing.md,
     marginBottom: Spacing.xs,
   },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: SURFACE,
-    paddingRight: Spacing.md,
-  },
-  trash: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   row: {
-    flex: 1,
+    width: '100%',
     minHeight: 64,
     justifyContent: 'center',
     gap: Spacing.xs,

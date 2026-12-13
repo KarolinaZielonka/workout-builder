@@ -1,5 +1,5 @@
 import type { AccentId } from '@/constants/theme';
-import type { EquipmentClass, GroupId, SelectableEquipment } from '@/data/exercises';
+import type { EquipmentClass, GroupId } from '@/data/exercises';
 
 type Named = { id: string; name: string };
 type Unit = 'reps' | 'seconds';
@@ -28,12 +28,13 @@ export const en = {
   } satisfies Record<GroupId, string>,
   fullBody: 'Full body',
   equipmentOption: {
+    bodyweight: 'Bodyweight',
     barbell: 'Barbell',
     dumbbell: 'Dumbbells',
     kettlebell: 'Kettlebell',
     cable: 'Cables',
     machine: 'Machines',
-  } satisfies Record<SelectableEquipment, string>,
+  } satisfies Record<EquipmentClass, string>,
   equipment: {
     barbell: 'Barbell',
     dumbbell: 'Dumbbells',
@@ -106,8 +107,8 @@ export const en = {
     pickHint: 'Tap up to three areas to train.',
     equipment: 'Equipment',
     all: 'All',
-    bodyweightOnly: 'Bodyweight exercises only.',
-    bodyweightIncluded: 'Bodyweight exercises are always included.',
+    selectEquipment: 'Select equipment',
+    unavailable: (groups: string) => `No matching exercises for ${groups}. Try adding equipment or bodyweight.`,
     length: 'Length',
     byExercises: 'Exercises',
     byTime: 'Time',
@@ -233,6 +234,9 @@ export const en = {
     perDumbbell: 'Per dumbbell.',
   },
   alert: {
+    timing: 'Android may delay rest alerts while your phone is locked. Allow alarms and reminders for on-time alerts.',
+    blocked: 'Rest alerts are off',
+    enable: 'To see when rest ends while your phone is locked, enable notifications on the lock screen.',
     channel: 'Rest timer',
     title: 'Rest over',
     nextExercise: 'Time for the next exercise.',

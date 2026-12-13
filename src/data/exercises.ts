@@ -10,7 +10,6 @@ export type EquipmentClass =
   | 'cable'
   | 'machine'
   | 'bodyweight';
-export type SelectableEquipment = Exclude<EquipmentClass, 'bodyweight'>;
 export type Mechanic = 'compound' | 'isolation';
 
 export type Exercise = {
@@ -39,11 +38,11 @@ export const GROUPS: { id: GroupId; slugs: Slug[] }[] = [
   { id: 'legs', slugs: ['quadriceps', 'hamstring', 'calves', 'adductors'] },
 ];
 
-export const ALL_EQUIPMENT: SelectableEquipment[] = [
+export const ALL_EQUIPMENT: EquipmentClass[] = [
+  'bodyweight',
   'barbell',
   'dumbbell',
   'kettlebell',
-  'cable',
   'machine',
 ];
 
@@ -67,6 +66,6 @@ export function isGroupId(value: string): value is GroupId {
   return GROUPS.some((group) => group.id === value);
 }
 
-export function isSelectableEquipment(value: string): value is SelectableEquipment {
+export function isSelectableEquipment(value: string): value is EquipmentClass {
   return ALL_EQUIPMENT.some((id) => id === value);
 }

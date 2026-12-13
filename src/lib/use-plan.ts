@@ -33,9 +33,10 @@ type Undo = { id: number; previous: Plan; replacement: Exercise };
 function parseRequest(params: PlanParams): WorkoutRequest {
   const count = Number(params.count);
   const minutes = Number(params.minutes);
+  const equipment = (params.equipment ?? '').split(',').filter(isSelectableEquipment);
   return {
     groups: (params.groups ?? '').split(',').filter(isGroupId),
-    equipment: (params.equipment ?? '').split(',').filter(isSelectableEquipment),
+    equipment: equipment.length ? equipment : ['bodyweight'],
     count: Number.isInteger(count)
       ? Math.min(MAX_EXERCISES, Math.max(MIN_EXERCISES, count))
       : DEFAULT_EXERCISES,

@@ -62,6 +62,7 @@ export const pl: Translations = {
   },
   fullBody: 'Całe ciało',
   equipmentOption: {
+    bodyweight: 'Ciężar ciała',
     barbell: 'Sztanga',
     dumbbell: 'Hantle',
     kettlebell: 'Kettlebell',
@@ -140,8 +141,8 @@ export const pl: Translations = {
     pickHint: 'Wybierz do trzech partii ciała.',
     equipment: 'Sprzęt',
     all: 'Wszystko',
-    bodyweightOnly: 'Tylko ćwiczenia z ciężarem ciała.',
-    bodyweightIncluded: 'Ćwiczenia z ciężarem ciała są zawsze uwzględniane.',
+    selectEquipment: 'Wybierz sprzęt',
+    unavailable: (groups) => `Brak ćwiczeń dla wybranych partii (${groups}). Dodaj sprzęt lub ciężar ciała.`,
     length: 'Długość',
     byExercises: 'Ćwiczenia',
     byTime: 'Czas',
@@ -264,6 +265,9 @@ export const pl: Translations = {
     perDumbbell: 'Na jeden hantel.',
   },
   alert: {
+    timing: 'Android może opóźniać powiadomienia na zablokowanym telefonie. Zezwól na alarmy i przypomnienia, aby otrzymywać je na czas.',
+    blocked: 'Powiadomienia o końcu przerwy są wyłączone',
+    enable: 'Aby zobaczyć, kiedy kończy się przerwa, włącz powiadomienia na ekranie blokady.',
     channel: 'Czas przerwy',
     title: 'Koniec przerwy',
     nextExercise: 'Czas na następne ćwiczenie.',
