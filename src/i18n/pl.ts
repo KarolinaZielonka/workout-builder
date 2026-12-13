@@ -142,7 +142,8 @@ export const pl: Translations = {
     equipment: 'Sprzęt',
     all: 'Wszystko',
     selectEquipment: 'Wybierz sprzęt',
-    unavailable: (groups) => `Brak ćwiczeń dla wybranych partii (${groups}). Dodaj sprzęt lub ciężar ciała.`,
+    unavailable: (groups) =>
+      `Brak ćwiczeń dla wybranych partii (${groups}). Dodaj sprzęt lub ciężar ciała.`,
     length: 'Długość',
     byExercises: 'Ćwiczenia',
     byTime: 'Czas',
@@ -174,8 +175,14 @@ export const pl: Translations = {
     edit: (n: number) => `Edytuj serię ${n}`,
     save: 'Zapisz zmiany',
     remove: 'Usuń serię',
-    editHint: 'Dotknij ukończonej serii, aby ją edytować.',
-    next: 'Następna seria',
+    plan: (n) => `Zaplanuj serię ${n}`,
+    currentExercise: 'Bieżące ćwiczenie',
+    currentSet: (n) => `Bieżąca seria ${n}`,
+    overview: 'Plan treningu',
+    close: 'Zamknij',
+    upNext: 'Następne ćwiczenie',
+    cancelHold: 'Anuluj odliczanie',
+    elapsed: 'Czas minął',
     replace: 'Zastąpić trening?',
     replaceHint:
       'Rozpoczęcie tego planu spowoduje porzucenie poprzedniego treningu i utratę wykonanych serii.',
@@ -191,11 +198,10 @@ export const pl: Translations = {
   workout: {
     start: 'Rozpocznij trening',
     cancel: 'Anuluj',
-    stop: 'Stop',
     skipRest: 'Pomiń przerwę',
     finish: 'Zakończ trening',
     backToNext: 'Wróć do następnego ćwiczenia',
-    doneSet: (set) => `Gotowe · seria ${set}`,
+    doneSet: (set) => `Zakończ serię ${set}`,
     startHold: (set, seconds) => `Start · seria ${set} · ${seconds} s`,
     about: (value, minutes) => `${value} ${exercises(value)} · około ${minutes} min`,
     shortNotice: (value) =>
@@ -222,10 +228,9 @@ export const pl: Translations = {
     setOf: (set, total) => `Seria ${set} z ${total}`,
     nextExercise: (name) => `Następne: ${name}`,
     nextSet: (set, load) => `Następna: seria ${set} · ${load}`,
-    loadAndRest: (load, seconds) => `${load} · przerwa ${seconds} s`,
-    readyUnit: 's na przygotowanie',
-    holdUnit: 's utrzymania',
-    restUnit: 's przerwy',
+    readyUnit: 'Przygotowanie',
+    holdUnit: 'Utrzymanie',
+    restUnit: 'Przerwa',
   },
   exercise: {
     missing: 'To ćwiczenie nie jest już dostępne.',
@@ -249,11 +254,6 @@ export const pl: Translations = {
     raiseTo: (value, unit) => `Zwiększ do ${amountGenitive(value, unit)}`,
     aim: (target, unit) => `Celuj w ${target}${unit === 'seconds' ? '' : ' powtórzeń'}.`,
   },
-  setCircles: {
-    label: 'Serie',
-    set: (name, set) => `${name}, seria ${set}`,
-    setDone: (name, set, value, unit) => `${name}, seria ${set}, ${amount(value, unit)}`,
-  },
   weight: {
     label: 'Ciężar',
     forExercise: (name) => `Ciężar, ${name}`,
@@ -265,7 +265,8 @@ export const pl: Translations = {
     perDumbbell: 'Na jeden hantel.',
   },
   alert: {
-    timing: 'Android może opóźniać powiadomienia na zablokowanym telefonie. Zezwól na alarmy i przypomnienia, aby otrzymywać je na czas.',
+    timing:
+      'Android może opóźniać powiadomienia na zablokowanym telefonie. Zezwól na alarmy i przypomnienia, aby otrzymywać je na czas.',
     blocked: 'Powiadomienia o końcu przerwy są wyłączone',
     enable: 'Aby zobaczyć, kiedy kończy się przerwa, włącz powiadomienia na ekranie blokady.',
     channel: 'Czas przerwy',

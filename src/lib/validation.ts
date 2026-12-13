@@ -75,6 +75,23 @@ function validSets(values: unknown, sets: number) {
   );
 }
 
+function validTargets(targets: unknown, sets: number, ids: Set<string>) {
+  if (!object(targets)) return false;
+  return Object.entries(targets).every(
+    ([id, entries]) =>
+      ids.has(id) &&
+      object(entries) &&
+      Object.entries(entries).every(
+        ([key, target]) =>
+          count(Number(key)) &&
+          Number(key) < sets &&
+          object(target) &&
+          positive(target.reps) &&
+          (target.kg === undefined || positive(target.kg)),
+      ),
+  );
+}
+
 export function isSnapshot(value: unknown): value is SessionSnapshot {
   if (
     !object(value) ||
@@ -115,6 +132,7 @@ export function isSnapshot(value: unknown): value is SessionSnapshot {
       return false;
   }
 
+  if (value.targets !== undefined && !validTargets(value.targets, sets, ids)) return false;
   if (value.pausedAt !== undefined && !count(value.pausedAt)) return false;
   if (value.pausedMs !== undefined && !count(value.pausedMs)) return false;
   if (rest !== undefined && !validTimer(rest, sets, ids)) return false;
@@ -126,7 +144,7 @@ export function isSnapshot(value: unknown): value is SessionSnapshot {
       hold.exerciseId === openId &&
       positive(hold.seconds) &&
       positive(hold.total) &&
-      (hold.phase === 'ready' || hold.phase === 'hold'))
+      (hold.phase === 'ready' || hold.phase === 'hold' || hold.phase === 'elapsed'))
   );
 }
 

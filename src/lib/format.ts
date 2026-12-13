@@ -30,6 +30,16 @@ export function formatLoad(
   return kg === undefined ? work : `${work} · ${t.kg(kg)}`;
 }
 
+export function compactLoad(
+  t: Translations,
+  target: { reps: number; kg?: number },
+  unit: 'reps' | 'seconds',
+) {
+  return target.kg === undefined || unit === 'seconds'
+    ? formatLoad(t, target.reps, unit, target.kg)
+    : `${target.reps} × ${t.kg(target.kg)}`;
+}
+
 export function formatMonth(t: Translations, timestamp: number): string {
   return new Date(timestamp).toLocaleDateString(t.locale, { month: 'long', year: 'numeric' });
 }

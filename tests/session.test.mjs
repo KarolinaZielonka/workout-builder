@@ -68,3 +68,37 @@ test('finishing an older workout cannot clear its replacement', () => {
   const active = start();
   assert.equal(reduce(active, { type: 'stop', startedAt: 42 }), active);
 });
+
+test('planning a later set never logs it or changes another set, including after resume', () => {
+  const initial = { ...start(), sets: 2, repsBySet: { press: [null, null], row: [null, null] } };
+  const later = { exerciseId: 'press', setIndex: 1, reps: 8, kg: 15 };
+  const planned = reduce(initial, { type: 'plan', ...later });
+  assert.equal(reduce(planned, { type: 'edit', ...later }), planned);
+  assert.deepEqual(planned.repsBySet, initial.repsBySet);
+  assert.equal(planned.rest, undefined);
+  const resumed = JSON.parse(JSON.stringify(planned));
+  const first = reduce(resumed, complete);
+  assert.equal(reduce(first, { type: 'plan', ...target, reps: 1 }), first);
+  const changed = reduce(first, { type: 'plan', ...later, kg: 17 });
+  assert.deepEqual(changed.targets.press[1], { reps: 8, kg: 17 });
+  assert.deepEqual(changed.kgBySet.press, [6, null]);
+  assert.deepEqual(changed.repsBySet.press, [9, null]);
+  assert.equal(changed.rest.endsAt, complete.restEndsAt);
+  const undone = reduce(changed, { type: 'remove', ...target });
+  assert.deepEqual(undone.targets, changed.targets);
+});
+
+test('hold expiry waits for confirmation and can be cancelled without a result', () => {
+  const ready = reduce(start(), { type: 'prepare', ...target, seconds: 30, now: 0 });
+  const active = reduce(ready, { type: 'beginHold', now: 5000 });
+  const elapsed = reduce(active, { type: 'elapsed' });
+  assert.equal(elapsed.hold.phase, 'elapsed');
+  assert.equal(elapsed.rest, undefined);
+  assert.deepEqual(elapsed.repsBySet.press, [null]);
+  const cancelled = reduce(elapsed, { type: 'cancelHold' });
+  assert.deepEqual(cancelled.repsBySet.press, [null]);
+  const confirmed = reduce(elapsed, { ...complete, reps: 30 });
+  assert.deepEqual(confirmed.repsBySet.press, [30]);
+  assert.equal(confirmed.hold, undefined);
+  assert.equal(confirmed.rest.endsAt, complete.restEndsAt);
+});

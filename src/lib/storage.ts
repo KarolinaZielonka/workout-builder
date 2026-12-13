@@ -4,8 +4,9 @@ import { isSnapshot } from '@/lib/validation';
 
 export async function readSession(key: string) {
   const current = await AsyncStorage.getItem(key);
+  const previous = current ?? (await AsyncStorage.getItem('session:v3'));
   const raw =
-    current ??
+    previous ??
     (await AsyncStorage.getItem('session:v2')) ??
     (await AsyncStorage.getItem('session:v1'));
   if (raw === null) return;
@@ -13,9 +14,10 @@ export async function readSession(key: string) {
   if (!isSnapshot(snapshot)) throw new Error('Invalid workout in progress');
   if (current === null) {
     // Earlier plans implicitly allowed bodyweight, including when equipment was empty.
-    snapshot.request.equipment.push('bodyweight');
+    if (previous === null) snapshot.request.equipment.push('bodyweight');
+    snapshot.targets = {};
     await AsyncStorage.setItem(key, JSON.stringify(snapshot));
-    await AsyncStorage.multiRemove(['session:v1', 'session:v2']);
+    await AsyncStorage.multiRemove(['session:v1', 'session:v2', 'session:v3']);
   }
   return snapshot;
 }

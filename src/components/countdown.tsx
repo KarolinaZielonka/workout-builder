@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -9,6 +9,7 @@ import Animated, {
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAccent } from '@/lib/accent';
+import { formatElapsed } from '@/lib/format';
 
 function secondsRemaining(endsAt: number) {
   return Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
@@ -22,6 +23,7 @@ type Props = {
 
 export function Countdown({ seconds, endsAt, unit }: Props) {
   const { accent } = useAccent();
+  const compact = useWindowDimensions().height < 740;
   const [secondsLeft, setSecondsLeft] = useState(() => secondsRemaining(endsAt));
   const progress = useSharedValue(0);
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: progress.get() }] }));
@@ -48,9 +50,11 @@ export function Countdown({ seconds, endsAt, unit }: Props) {
     <View
       style={styles.hero}
       accessibilityRole="timer"
-      accessibilityLabel={`${secondsLeft} ${unit}`}>
+      accessibilityLabel={`${unit} ${formatElapsed(secondsLeft * 1000)}`}>
       <View style={styles.numbers}>
-        <Text style={[styles.big, { color: accent }]}>{secondsLeft}</Text>
+        <Text style={[styles.big, compact && styles.small, { color: accent }]}>
+          {formatElapsed(secondsLeft * 1000)}
+        </Text>
         <Text style={styles.unit}>{unit}</Text>
       </View>
       <View style={styles.track}>
@@ -68,15 +72,17 @@ const styles = StyleSheet.create({
   numbers: {
     flexDirection: 'row',
     alignItems: 'baseline',
+    justifyContent: 'center',
     gap: Spacing.sm,
     flexWrap: 'wrap',
   },
   big: {
-    fontSize: 40,
-    lineHeight: 48,
+    fontSize: 56,
+    lineHeight: 66,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
+  small: { fontSize: 44, lineHeight: 52 },
   unit: {
     color: Colors.textDim,
     fontSize: 16,

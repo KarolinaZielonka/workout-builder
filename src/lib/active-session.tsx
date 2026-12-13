@@ -18,10 +18,11 @@ export type SessionSnapshot = {
     exerciseId: string;
     setIndex: number;
     seconds: number;
-    phase: 'ready' | 'hold';
+    phase: 'ready' | 'hold' | 'elapsed';
     total: number;
     endsAt: number;
   };
+  targets?: Record<string, Record<number, { reps: number; kg?: number }>>;
   kgBySet?: Record<string, (number | null)[]>;
   repsBySet: Record<string, (number | null)[]>;
   rest?: { exerciseId: string; setIndex: number; endsAt: number };
@@ -35,7 +36,7 @@ type ActiveSessionContextValue = {
   clear: () => void;
 };
 
-const STORAGE_KEY = 'session:v3';
+const STORAGE_KEY = 'session:v4';
 const ABANDONED_AFTER_MS = 12 * 60 * 60 * 1000;
 
 const ActiveSessionContext = createContext<ActiveSessionContextValue | null>(null);

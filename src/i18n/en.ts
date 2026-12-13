@@ -108,7 +108,8 @@ export const en = {
     equipment: 'Equipment',
     all: 'All',
     selectEquipment: 'Select equipment',
-    unavailable: (groups: string) => `No matching exercises for ${groups}. Try adding equipment or bodyweight.`,
+    unavailable: (groups: string) =>
+      `No matching exercises for ${groups}. Try adding equipment or bodyweight.`,
     length: 'Length',
     byExercises: 'Exercises',
     byTime: 'Time',
@@ -140,8 +141,14 @@ export const en = {
     edit: (n: number) => `Edit set ${n}`,
     save: 'Save changes',
     remove: 'Remove set',
-    editHint: 'Tap a completed set to edit it.',
-    next: 'Next set',
+    plan: (n: number) => `Plan set ${n}`,
+    currentExercise: 'Current exercise',
+    currentSet: (n: number) => `Current set ${n}`,
+    overview: 'Workout overview',
+    close: 'Close',
+    upNext: 'Up next',
+    cancelHold: 'Cancel timer',
+    elapsed: 'Time’s up',
     replace: 'Replace workout?',
     replaceHint: 'Starting this plan will discard your unfinished workout and its recorded sets.',
     deleted: 'Workout deleted',
@@ -156,11 +163,10 @@ export const en = {
   workout: {
     start: 'Start workout',
     cancel: 'Cancel',
-    stop: 'Stop',
     skipRest: 'Skip rest',
     finish: 'Finish workout',
     backToNext: 'Back to next exercise',
-    doneSet: (set: number) => `Done · set ${set}`,
+    doneSet: (set: number) => `Complete set ${set}`,
     startHold: (set: number, seconds: number) => `Start · set ${set} · ${seconds} s`,
     about: (exercises: number, minutes: number) =>
       `${exercises} ${count(exercises, 'exercise', 'exercises')} · about ${minutes} min`,
@@ -189,10 +195,9 @@ export const en = {
     setOf: (set: number, total: number) => `Set ${set} of ${total}`,
     nextExercise: (name: string) => `Next: ${name}`,
     nextSet: (set: number, load: string) => `Next: set ${set} · ${load}`,
-    loadAndRest: (load: string, seconds: number) => `${load} · rest ${seconds} s`,
-    readyUnit: 's to get ready',
-    holdUnit: 's hold',
-    restUnit: 's rest',
+    readyUnit: 'Ready',
+    holdUnit: 'Hold',
+    restUnit: 'Rest',
   },
   exercise: {
     missing: 'This exercise is no longer available.',
@@ -217,12 +222,6 @@ export const en = {
     raiseTo: (value: number, unit: Unit) => `Raise to ${amount(value, unit)}`,
     aim: (target: string, unit: Unit) => `Aim for ${target}${unit === 'seconds' ? '' : ' reps'}.`,
   },
-  setCircles: {
-    label: 'Sets',
-    set: (name: string, set: number) => `${name}, set ${set}`,
-    setDone: (name: string, set: number, value: number, unit: Unit) =>
-      `${name}, set ${set}, ${amount(value, unit)}`,
-  },
   weight: {
     label: 'Weight',
     forExercise: (name: string) => `Weight for ${name}`,
@@ -234,9 +233,11 @@ export const en = {
     perDumbbell: 'Per dumbbell.',
   },
   alert: {
-    timing: 'Android may delay rest alerts while your phone is locked. Allow alarms and reminders for on-time alerts.',
+    timing:
+      'Android may delay rest alerts while your phone is locked. Allow alarms and reminders for on-time alerts.',
     blocked: 'Rest alerts are off',
-    enable: 'To see when rest ends while your phone is locked, enable notifications on the lock screen.',
+    enable:
+      'To see when rest ends while your phone is locked, enable notifications on the lock screen.',
     channel: 'Rest timer',
     title: 'Rest over',
     nextExercise: 'Time for the next exercise.',

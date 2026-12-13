@@ -10,10 +10,20 @@ type Props = {
   reps: (number | null)[];
   weights?: (number | null)[];
   unit: 'reps' | 'seconds';
-  onToggle: (setIndex: number) => void;
+  targets: { reps: number; kg?: number }[];
+  disabled: boolean;
+  onEdit: (setIndex: number) => void;
 };
 
-export function SetCircles({ exerciseName, reps, weights, unit, onToggle }: Props) {
+export function SetCircles({
+  exerciseName,
+  reps,
+  weights,
+  unit,
+  targets,
+  disabled,
+  onEdit,
+}: Props) {
   const { t } = useLanguage();
   const { accent } = useAccent();
   const next = reps.indexOf(null);
@@ -21,17 +31,25 @@ export function SetCircles({ exerciseName, reps, weights, unit, onToggle }: Prop
     <View style={styles.row}>
       {reps.map((value, index) => {
         const done = value !== null;
-        const kg = weights?.[index];
+        const amount = value ?? targets[index].reps;
+        const kg = done ? weights?.[index] : targets[index].kg;
         const weight = kg == null ? undefined : t.kg(kg);
-        const label = done
-          ? [t.tracking.edit(index + 1), t.amount(value, unit), weight].filter(Boolean).join(', ')
-          : t.setCircles.set(exerciseName, index + 1);
+        const label = [
+          exerciseName,
+          done ? t.tracking.edit(index + 1) : t.tracking.plan(index + 1),
+          t.amount(amount, unit),
+          weight,
+        ]
+          .filter(Boolean)
+          .join(', ');
         return (
           <Pressable
             key={index}
             accessibilityRole="button"
             accessibilityLabel={label}
-            onPress={() => onToggle(index)}
+            disabled={disabled}
+            accessibilityState={{ disabled, selected: index === next }}
+            onPress={() => onEdit(index)}
             style={({ pressed }) => [
               styles.tile,
               index === next && { borderColor: accent },
@@ -42,8 +60,10 @@ export function SetCircles({ exerciseName, reps, weights, unit, onToggle }: Prop
               {done && <Ionicons name="checkmark" size={14} color={Colors.onAccent} />}
               <Text style={[styles.label, done && styles.done]}>{t.active.set(index + 1)}</Text>
             </View>
-            {done && <Text style={[styles.value, styles.done]}>{t.load(value, unit)}</Text>}
-            {done && weight && <Text style={[styles.value, styles.done]}>{weight}</Text>}
+            <Text style={[styles.value, done && styles.done]}>{t.load(amount, unit)}</Text>
+            {weight !== undefined && (
+              <Text style={[styles.value, done && styles.done]}>{weight}</Text>
+            )}
           </Pressable>
         );
       })}
@@ -52,11 +72,11 @@ export function SetCircles({ exerciseName, reps, weights, unit, onToggle }: Prop
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginTop: Spacing.md },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   tile: {
     flexGrow: 1,
     flexBasis: 76,
-    minHeight: 52,
+    minHeight: 80,
     justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: Spacing.sm,
@@ -68,7 +88,7 @@ const styles = StyleSheet.create({
   },
   title: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.xs },
   label: { ...Typography.caption, flexShrink: 1, color: Colors.text, textAlign: 'center' },
-  value: { ...Typography.caption, textAlign: 'center' },
+  value: { ...Typography.caption, color: Colors.textDim, textAlign: 'center' },
   done: { color: Colors.onAccent },
   pressed: { opacity: 0.75 },
 });

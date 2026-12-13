@@ -11,7 +11,7 @@ import { stepReps } from '@/lib/reps-steps';
 type Props = {
   exercise: Exercise;
   compact?: boolean;
-  recorded?: { setNumber: number; reps: number; onChange: (reps: number) => void };
+  recorded?: { setNumber?: number; reps: number; onChange: (reps: number) => void };
 };
 
 export function RepsRow({ exercise, compact = false, recorded }: Props) {
@@ -25,10 +25,12 @@ export function RepsRow({ exercise, compact = false, recorded }: Props) {
   const { unit } = exercise;
   const isTimed = unit === 'seconds';
   const name = t.exerciseName(exercise);
-  const label = recorded ? t.reps.recordedLabel(recorded.setNumber, unit) : t.reps.label(unit);
+  const label = recorded?.setNumber
+    ? t.reps.recordedLabel(recorded.setNumber, unit)
+    : t.reps.label(unit);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, compact && styles.compact]}>
       <View style={styles.row}>
         <View
           style={styles.labelWrap}
@@ -39,12 +41,14 @@ export function RepsRow({ exercise, compact = false, recorded }: Props) {
             change(nativeEvent.actionName === 'increment' ? higher : lower)
           }
           accessibilityLabel={
-            recorded ? t.reps.doneIn(unit, recorded.setNumber, name) : t.reps.perSet(unit, name)
+            recorded?.setNumber
+              ? t.reps.doneIn(unit, recorded.setNumber, name)
+              : t.reps.perSet(unit, name)
           }
           accessibilityValue={{ text: t.amount(value, unit) }}>
           <Text style={styles.label}>{label}</Text>
         </View>
-        <View style={styles.controls}>
+        <View style={[styles.controls, compact && styles.compactControls]}>
           <RoundButton
             symbol="−"
             label={t.reps.lowerTo(lower, unit)}
@@ -78,6 +82,7 @@ const styles = StyleSheet.create({
     borderTopColor: Colors.border,
     gap: Spacing.sm,
   },
+  compact: { marginTop: Spacing.xs, paddingTop: Spacing.xs },
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -91,6 +96,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  compactControls: { flexBasis: 194 },
   labelWrap: { flexGrow: 1, flexBasis: 68 },
   label: {
     color: Colors.textDim,

@@ -7,11 +7,11 @@ export type SessionAction =
   | { type: 'stop'; startedAt?: number }
   | { type: 'open'; exerciseId?: string }
   | ({ type: 'complete'; restEndsAt: number } & Result)
-  | ({ type: 'edit' } & Result)
+  | ({ type: 'edit' | 'plan' } & Result)
   | ({ type: 'remove' } & Target)
   | ({ type: 'prepare'; seconds: number; now: number } & Target)
   | { type: 'beginHold'; now: number }
-  | { type: 'cancelHold' }
+  | { type: 'cancelHold' | 'elapsed' }
   | { type: 'endRest' }
   | { type: 'pause' | 'resume'; now: number };
 
@@ -92,6 +92,8 @@ export function sessionReducer(
           endsAt: action.now + hold.seconds * 1000,
         },
       };
+    case 'elapsed':
+      return hold?.phase === 'hold' ? { ...state, hold: { ...hold, phase: 'elapsed' } } : state;
     case 'cancelHold':
       return { ...state, hold: undefined };
     case 'complete': {
@@ -106,7 +108,19 @@ export function sessionReducer(
         rest: remaining ? { exerciseId, setIndex, endsAt: restEndsAt } : undefined,
       };
     }
+    case 'plan': {
+      const { exerciseId, setIndex, reps, kg } = action;
+      if (repsBySet[exerciseId][setIndex] !== null || hold) return state;
+      return {
+        ...state,
+        targets: {
+          ...state.targets,
+          [exerciseId]: { ...state.targets?.[exerciseId], [setIndex]: { reps, kg } },
+        },
+      };
+    }
     case 'edit':
+      if (repsBySet[action.exerciseId][action.setIndex] == null) return state;
       return record(state, action, action.reps, action.kg);
     case 'remove': {
       const resting = rest?.exerciseId === action.exerciseId && rest.setIndex === action.setIndex;

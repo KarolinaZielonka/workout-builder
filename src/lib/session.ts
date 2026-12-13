@@ -41,36 +41,36 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Sessio
         exerciseIds,
         sets,
         isShort,
+        targets: {},
         startedAt,
         repsBySet: Object.fromEntries(exerciseIds.map((id) => [id, Array(sets).fill(null)])),
       },
     });
-    prepareRestAlerts(t).catch((error) =>
-      console.warn('Could not set up rest alerts', error),
-    );
+    prepareRestAlerts(t).catch((error) => console.warn('Could not set up rest alerts', error));
   };
 
-  const completeSet = (exercise: Exercise, setIndex: number, reps: number) => {
+  const targetFor = (exercise: Exercise, index: number) =>
+    state?.targets?.[exercise.id]?.[index] ?? {
+      reps: saved[exercise.id] ?? prescribe(exercise).startingReps,
+      kg: weights[exercise.id] ?? startingWeight(exercise),
+    };
+
+  const completeSet = (exercise: Exercise, setIndex: number) => {
+    const target = targetFor(exercise, setIndex);
+    const remaining = hold ? Math.max(0, Math.ceil((hold.endsAt - Date.now()) / 1000)) : 0;
+    const reps = hold ? hold.seconds - remaining : target.reps;
+    if (reps <= 0 || hold?.phase === 'ready' || rest) return;
     dispatch({
       type: 'complete',
       exerciseId: exercise.id,
       setIndex,
       reps,
-      kg: weights[exercise.id] ?? startingWeight(exercise),
+      kg: target.kg,
       restEndsAt: Date.now() + prescribe(exercise).restSeconds * 1000,
     });
   };
 
-  const stopHold = () => {
-    if (!hold) return;
-    const exercise = workout.find((item) => item.id === hold.exerciseId);
-    const left = Math.max(0, Math.ceil((hold.endsAt - Date.now()) / 1000));
-    if (exercise && hold.phase === 'hold' && left < hold.seconds) {
-      completeSet(exercise, hold.setIndex, hold.seconds - left);
-    } else dispatch({ type: 'cancelHold' });
-  };
-
-  const endsAt = hold?.endsAt ?? rest?.endsAt;
+  const endsAt = hold?.phase === 'elapsed' ? undefined : (hold?.endsAt ?? rest?.endsAt);
   const expire = useEffectEvent((deadline: number) => {
     if (deadline !== endsAt || pausedAt !== undefined) return;
     Vibration.vibrate(
@@ -81,7 +81,7 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Sessio
           : [0, 700],
     );
     if (hold?.phase === 'ready') dispatch({ type: 'beginHold', now: Date.now() });
-    else if (hold) stopHold();
+    else if (hold) dispatch({ type: 'elapsed' });
     else dispatch({ type: 'endRest' });
   });
   useEffect(() => {
@@ -92,7 +92,8 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Sessio
 
   const focus =
     state &&
-    workout.find((item) => (openId ? item.id === openId : repsBySet[item.id].includes(null)));
+    (workout.find((item) => (openId ? item.id === openId : repsBySet[item.id].includes(null))) ??
+      workout.at(-1));
   const planned = state ? workout.length * sets : 0;
   const completedSets = workout.reduce(
     (count, item) => count + (repsBySet[item.id]?.filter((value) => value !== null).length ?? 0),
@@ -111,7 +112,11 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Sessio
     completedSets,
     totalSets: planned,
     start,
-    stopHold,
+    targetFor,
+    completeSet,
+    cancelHold: () => dispatch({ type: 'cancelHold' }),
+    planSet: (exerciseId: string, setIndex: number, reps: number, kg?: number) =>
+      dispatch({ type: 'plan', exerciseId, setIndex, reps, kg }),
     pause: () => dispatch({ type: 'pause', now: Date.now() }),
     resume: () => dispatch({ type: 'resume', now: Date.now() }),
     open: (exerciseId?: string) => dispatch({ type: 'open', exerciseId }),
@@ -120,14 +125,12 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Sessio
       dispatch({ type: 'edit', exerciseId, setIndex, reps, kg }),
     removeSet: (exerciseId: string, setIndex: number) =>
       dispatch({ type: 'remove', exerciseId, setIndex }),
-    completeSet: (exercise: Exercise, index: number) =>
-      completeSet(exercise, index, saved[exercise.id] ?? prescribe(exercise).startingReps),
     startHold: (exercise: Exercise, setIndex: number) =>
       dispatch({
         type: 'prepare',
         exerciseId: exercise.id,
         setIndex,
-        seconds: saved[exercise.id] ?? prescribe(exercise).startingReps,
+        seconds: targetFor(exercise, setIndex).reps,
         now: Date.now(),
       }),
     stop: () => dispatch({ type: 'stop', startedAt }),

@@ -62,7 +62,7 @@ export function WeightRow({
   const perDumbbell = exercise.equipment === 'dumbbell' ? ` ${t.weight.perDumbbell}` : '';
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, compact && styles.compact]}>
       <View style={styles.row}>
         <View
           style={styles.labelWrap}
@@ -76,7 +76,7 @@ export function WeightRow({
           accessibilityValue={{ text: t.weight.value(kg) }}>
           <Text style={styles.label}>{t.weight.label}</Text>
         </View>
-        <View style={styles.controls}>
+        <View style={[styles.controls, compact && styles.compactControls]}>
           <RoundButton
             symbol="−"
             label={t.weight.lowerTo(lower)}
@@ -121,6 +121,7 @@ const styles = StyleSheet.create({
     borderTopColor: Colors.border,
     gap: Spacing.sm,
   },
+  compact: { marginTop: Spacing.xs, paddingTop: Spacing.xs },
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -134,6 +135,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  compactControls: { flexBasis: 194 },
   labelWrap: { flexGrow: 1, flexBasis: 68 },
   label: {
     color: Colors.textDim,

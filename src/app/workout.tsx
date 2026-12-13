@@ -2,41 +2,28 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedRef } from 'react-native-reanimated';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActiveExercise } from '@/components/active-exercise';
 import { Celebration } from '@/components/celebration';
 import { ConfirmSheet } from '@/components/confirm-sheet';
-import { Countdown } from '@/components/countdown';
-import { ExerciseRow } from '@/components/exercise-row';
 import { PlanOverview } from '@/components/plan-overview';
 import { PlannedExercise } from '@/components/planned-exercise';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
-import { SetEditor } from '@/components/set-editor';
 import { UndoToast } from '@/components/undo-toast';
 import { WorkoutCard } from '@/components/workout-card';
 import { WorkoutProgress } from '@/components/workout-progress';
 import { WorkoutSummary } from '@/components/workout-summary';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
-import type { Exercise } from '@/data/exercises';
 import type { Translations } from '@/i18n/en';
 import { useAccent } from '@/lib/accent';
 import { useActiveSession } from '@/lib/active-session';
-import { formatElapsed, formatLoad, formatSets, groupsTitle } from '@/lib/format';
-import { prescribe } from '@/lib/generator';
+import { formatElapsed } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
-import { useReps } from '@/lib/reps';
 import { useSession } from '@/lib/session';
 import { useFinish } from '@/lib/use-finish';
 import { type PlanParams, usePlan } from '@/lib/use-plan';
-import { startingWeight } from '@/lib/weight-steps';
-import { useWeights } from '@/lib/weights';
-
-function isDone(reps: number | null): reps is number {
-  return reps !== null;
-}
 
 function KeepAwake() {
   useKeepAwake();
@@ -46,46 +33,22 @@ function KeepAwake() {
 function primaryAction(
   t: Translations,
   session: ReturnType<typeof useSession>,
-  saved: Record<string, number>,
   start: () => void,
   finish: () => void,
 ) {
   const { startedAt, hold, rest, focus, completedSets, totalSets, repsBySet } = session;
   if (startedAt === undefined) return { label: t.workout.start, onPress: start };
-  if (hold)
-    return {
-      label: hold.phase === 'ready' ? t.workout.cancel : t.workout.stop,
-      onPress: session.stopHold,
-    };
+  if (hold?.phase === 'ready') return { label: t.workout.cancel, onPress: session.cancelHold };
   if (rest) return { label: t.workout.skipRest, onPress: session.endRest };
   if (completedSets === totalSets) return { label: t.workout.finish, onPress: finish };
   const next = focus ? repsBySet[focus.id].indexOf(null) : -1;
   if (!focus || next === -1) return { label: t.workout.backToNext, onPress: () => session.open() };
-  if (focus.unit === 'seconds')
+  if (focus.unit === 'seconds' && !hold)
     return {
-      label: t.workout.startHold(next + 1, saved[focus.id] ?? prescribe(focus).startingReps),
+      label: t.workout.startHold(next + 1, session.targetFor(focus, next).reps),
       onPress: () => session.startHold(focus, next),
     };
   return { label: t.workout.doneSet(next + 1), onPress: () => session.completeSet(focus, next) };
-}
-
-function rowSummary(
-  t: Translations,
-  exercise: Exercise,
-  sets: (number | null)[],
-  reps?: number,
-  kg?: number,
-) {
-  const done = sets.filter(isDone);
-  if (done.length === sets.length) return formatSets(done, exercise.unit);
-  if (done.length > 0) return t.setsOf(done.length, sets.length);
-  const load = formatLoad(
-    t,
-    reps ?? prescribe(exercise).startingReps,
-    exercise.unit,
-    kg ?? startingWeight(exercise),
-  );
-  return `${sets.length} × ${load}`;
 }
 
 export default function WorkoutScreen() {
@@ -103,11 +66,8 @@ function WorkoutContent() {
   const { accent } = useAccent();
   const [replacing, setReplacing] = useState(false);
   const [noSwap, setNoSwap] = useState(false);
-  const [editing, setEditing] = useState<{ exercise: Exercise; index: number }>();
-  const { saved: savedReps } = useReps();
   const session = useSession(plan, request, resumed);
-  const { startedAt, repsBySet, focus, completedSets, totalSets } = session;
-  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const { startedAt, focus, completedSets, totalSets } = session;
 
   const isStarted = startedAt !== undefined;
 
@@ -123,12 +83,9 @@ function WorkoutContent() {
   const primary = primaryAction(
     t,
     session,
-    savedReps,
     () => (snapshot ? setReplacing(true) : start()),
     finish,
   );
-
-  const groupNames = groupsTitle(t, request.groups);
 
   if (record) {
     return (
@@ -166,6 +123,7 @@ function WorkoutContent() {
       {isStarted && (
         <Stack.Screen
           options={{
+            headerTitleAlign: 'center',
             headerTitle: () => (
               <WorkoutProgress
                 completed={completedSets}
@@ -176,37 +134,31 @@ function WorkoutContent() {
           }}
         />
       )}
-      <Animated.ScrollView
-        ref={scrollRef}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}>
-        {isStarted ? (
-          <Text style={styles.group}>{groupNames}</Text>
-        ) : (
+      {isStarted && focus ? (
+        <ActiveExercise
+          session={session}
+          exercise={focus}
+          workout={workout}
+          onFinishEarly={() => setIsConfirmingFinish(true)}
+        />
+      ) : (
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <PlanOverview plan={plan} groups={request.groups} />
-        )}
-
-        {plan.isShort && <Text style={styles.notice}>{t.workout.shortNotice(workout.length)}</Text>}
-
-        {workout.map((exercise, index) => {
-          const isFocus = exercise === focus;
-          return (
-            <WorkoutCard
-              key={`${round}-${exercise.id}`}
-              index={index}
-              isFocus={isFocus}
-              isClipped={isStarted}
-              onReveal={(y) =>
-                scrollRef.current?.scrollTo({
-                  y: index === 0 ? 0 : y - Spacing.md,
-                  animated: true,
-                })
-              }>
-              <WorkoutItem
-                plan={plan}
-                index={index}
-                session={session}
-                setEditing={setEditing}
+          {plan.isShort && (
+            <Text style={styles.notice}>{t.workout.shortNotice(workout.length)}</Text>
+          )}
+          {workout.map((exercise, index) => (
+            <WorkoutCard key={`${round}-${exercise.id}`} index={index}>
+              <PlannedExercise
+                exercise={exercise}
+                position={index + 1}
+                sets={plan.sets}
+                onHowTo={() =>
+                  router.push({
+                    pathname: '/exercise/[id]',
+                    params: { id: exercise.id, sets: String(plan.sets) },
+                  })
+                }
                 onSwap={() => {
                   const changed = swap(index);
                   setNoSwap(!changed);
@@ -214,10 +166,7 @@ function WorkoutContent() {
                 }}
               />
             </WorkoutCard>
-          );
-        })}
-
-        {!isStarted && (
+          ))}
           <Pressable
             accessibilityRole="button"
             onPress={() => {
@@ -227,34 +176,9 @@ function WorkoutContent() {
             style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
             <Text style={styles.secondaryLabel}>{t.workout.shuffle}</Text>
           </Pressable>
-        )}
-        {completedSets > 0 && completedSets < totalSets && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setIsConfirmingFinish(true)}
-            style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
-            <Text style={styles.secondaryLabel}>{t.workout.finishEarly}</Text>
-          </Pressable>
-        )}
-      </Animated.ScrollView>
-
-      {editing && (
-        <SetEditor
-          exercise={editing.exercise}
-          index={editing.index}
-          reps={repsBySet[editing.exercise.id][editing.index] ?? 0}
-          kg={session.kgBySet[editing.exercise.id]?.[editing.index] ?? undefined}
-          onSave={(reps, kg) => {
-            session.editSet(editing.exercise.id, editing.index, reps, kg);
-            setEditing(undefined);
-          }}
-          onRemove={() => {
-            session.removeSet(editing.exercise.id, editing.index);
-            setEditing(undefined);
-          }}
-          onCancel={() => setEditing(undefined)}
-        />
+        </ScrollView>
       )}
+
       <ConfirmSheet
         visible={replacing}
         title={t.tracking.replace}
@@ -297,73 +221,6 @@ function WorkoutContent() {
   );
 }
 
-type ItemProps = {
-  plan: ReturnType<typeof usePlan>['plan'];
-  index: number;
-  session: ReturnType<typeof useSession>;
-  setEditing: (selection: { exercise: Exercise; index: number }) => void;
-  onSwap: () => boolean;
-};
-
-function WorkoutItem({ plan, index, session, setEditing, onSwap }: ItemProps) {
-  const { t } = useLanguage();
-  const router = useRouter();
-  const { saved } = useWeights();
-  const { saved: savedReps } = useReps();
-  const { workout } = plan;
-  const exercise = workout[index];
-  const { repsBySet, focus, rest, hold, startedAt } = session;
-  const isStarted = startedAt !== undefined;
-  const sets = repsBySet[exercise.id] ?? [];
-  const isFocus = exercise === focus;
-  const openHowTo = () =>
-    router.push({
-      pathname: '/exercise/[id]',
-      params: { id: exercise.id, sets: String(plan.sets) },
-    });
-  return (
-    <>
-      {isFocus && (
-        <ActiveExercise
-          exercise={exercise}
-          position={t.of(index + 1, workout.length)}
-          sets={sets}
-          rest={rest?.exerciseId === exercise.id ? rest : undefined}
-          hold={hold?.exerciseId === exercise.id ? hold : undefined}
-          nextExercise={workout.find(
-            (other) => other !== exercise && repsBySet[other.id]?.includes(null),
-          )}
-          weights={session.kgBySet[exercise.id]}
-          onToggleSet={(index) => {
-            if (sets[index] !== null) setEditing({ exercise, index });
-            else session.completeSet(exercise, index);
-          }}
-          onHowTo={openHowTo}
-        />
-      )}
-      {isStarted && !isFocus && (
-        <ExerciseRow
-          position={index + 1}
-          name={t.exerciseName(exercise)}
-          summary={rowSummary(t, exercise, sets, savedReps[exercise.id], saved[exercise.id])}
-          isComplete={sets.every(isDone)}
-          disabled={!!hold}
-          onPress={() => session.open(exercise.id)}
-        />
-      )}
-      {!isStarted && (
-        <PlannedExercise
-          exercise={exercise}
-          position={index + 1}
-          sets={plan.sets}
-          onSwap={onSwap}
-          onHowTo={openHowTo}
-        />
-      )}
-    </>
-  );
-}
-
 type FooterProps = Pick<
   ReturnType<typeof usePlan>,
   'plan' | 'undoToast' | 'undoSwap' | 'dismissUndo'
@@ -385,10 +242,9 @@ function WorkoutFooter({
   dismissUndo,
 }: FooterProps) {
   const { t } = useLanguage();
-  const { rest, focus, startedAt } = session;
+  const { startedAt } = session;
   const { workout } = plan;
   const isStarted = startedAt !== undefined;
-  const restingExercise = rest && workout.find((item) => item.id === rest.exerciseId);
   return (
     <ScreenFooter>
       <UndoToast toast={undoToast} onUndo={undoSwap} onDismiss={dismissUndo} />
@@ -396,13 +252,6 @@ function WorkoutFooter({
         <Text accessibilityLiveRegion="polite" style={styles.feedback}>
           {t.tracking.noSwap}
         </Text>
-      )}
-      {rest && restingExercise && rest.exerciseId !== focus?.id && (
-        <Countdown
-          seconds={prescribe(restingExercise).restSeconds}
-          endsAt={rest.endsAt}
-          unit={t.active.restUnit}
-        />
       )}
       <View style={styles.actions}>
         {isStarted && (
@@ -484,13 +333,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
-  },
-  group: {
-    color: Colors.textDim,
-    fontSize: 13,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
   },
   secondary: {
     minHeight: 48,
