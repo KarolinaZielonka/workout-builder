@@ -46,6 +46,7 @@ const kilogramsGenitive = (kg: number) =>
 const title = (unit: Unit) => (unit === 'seconds' ? 'Sekundy' : 'Powtórzenia');
 
 export const pl: Translations = {
+  appName: 'rusz.',
   locale: 'pl-PL',
   languageLabel: 'Język',
   exerciseName: (exercise) => exerciseNames[exercise.id] ?? exercise.name,
@@ -99,6 +100,8 @@ export const pl: Translations = {
     female: 'Kobieta',
     male: 'Mężczyzna',
     colour: 'Kolor',
+    localOnly: 'Wszystko jest zapisywane tylko na tym urządzeniu.',
+    version: (value) => `Wersja ${value}`,
     colours: {
       pink: 'Różowy',
       coral: 'Koralowy',
@@ -111,7 +114,6 @@ export const pl: Translations = {
     },
   },
   home: {
-    headline: 'Do\ndzieła.',
     build: 'Ułóż trening',
     buildHint: 'Wybierz partie ciała i sprzęt',
     history: 'Historia',

@@ -4,7 +4,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAccent } from '@/lib/accent';
 
 type Props<T extends string> = {
-  variant?: 'accent' | 'neutral';
+  variant?: 'accent' | 'neutral' | 'muted';
   label: string;
   options: { id: T; label: string }[];
   value: T;
@@ -17,6 +17,8 @@ export function Segments<T extends string>({
   const { accent } = useAccent();
 
   const neutral = variant === 'neutral';
+  const selectedColor =
+    variant === 'accent' ? accent : neutral ? Colors.cardRaised : Colors.bodyBorder;
   return (
     <View
       style={[styles.track, neutral && styles.neutralTrack]}
@@ -32,10 +34,10 @@ export function Segments<T extends string>({
             onPress={() => onChange(option.id)}
             style={({ pressed }) => [
               styles.option,
-              isSelected && { backgroundColor: neutral ? Colors.cardRaised : accent },
+              isSelected && { backgroundColor: selectedColor },
               pressed && styles.pressed,
             ]}>
-            <Text style={[styles.label, isSelected && (neutral ? styles.neutralLabel : styles.labelSelected)]}>
+            <Text style={[styles.label, isSelected && (variant === 'accent' ? styles.labelSelected : styles.neutralLabel)]}>
               {option.label}
             </Text>
           </Pressable>

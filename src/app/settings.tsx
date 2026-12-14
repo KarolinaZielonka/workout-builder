@@ -1,22 +1,25 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Constants from 'expo-constants';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Segments } from '@/components/segments';
-import { ACCENT_IDS, Accents, Colors, Radius, Spacing } from '@/constants/theme';
+import { ACCENT_IDS, Accents, Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { LANGUAGES } from '@/i18n/languages';
 import { useAccent } from '@/lib/accent';
 import { useFigure } from '@/lib/figure';
 import { useLanguage } from '@/lib/language';
 
 const IS_SHEET = Platform.OS !== 'web';
+const VERSION = Constants.expoConfig?.version;
+const SWATCH_ROWS = [ACCENT_IDS.slice(0, 4), ACCENT_IDS.slice(4)];
 const LANGUAGE_OPTIONS = LANGUAGES.map(({ id, name }) => ({ id, label: name }));
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { language, setLanguage, t } = useLanguage();
   const { figure, setFigure } = useFigure();
-  const { id: accentId, setAccent } = useAccent();
+  const { id: accentId, accent, setAccent } = useAccent();
 
   return (
     <View style={styles.screen}>
@@ -31,48 +34,77 @@ export default function SettingsScreen() {
         bounces={false}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}
         showsVerticalScrollIndicator={false}>
-        <Text style={styles.sectionLabel}>{t.languageLabel}</Text>
-        <Segments
-          label={t.languageLabel}
-          options={LANGUAGE_OPTIONS}
-          value={language}
-          onChange={setLanguage}
-        />
+        <View style={styles.card}>
+          <View style={styles.setting}>
+            <Text style={styles.rowLabel}>{t.languageLabel}</Text>
+            <Segments
+              variant="muted"
+              label={t.languageLabel}
+              options={LANGUAGE_OPTIONS}
+              value={language}
+              onChange={setLanguage}
+            />
+          </View>
 
-        <Text style={styles.sectionLabel}>{t.settings.figure}</Text>
-        <Segments
-          label={t.settings.figure}
-          options={[
-            { id: 'female', label: t.settings.female },
-            { id: 'male', label: t.settings.male },
-          ]}
-          value={figure}
-          onChange={setFigure}
-        />
+          <View style={[styles.setting, styles.divided]}>
+            <Text style={styles.rowLabel}>{t.settings.figure}</Text>
+            <Segments
+              variant="muted"
+              label={t.settings.figure}
+              options={[
+                { id: 'female', label: t.settings.female },
+                { id: 'male', label: t.settings.male },
+              ]}
+              value={figure}
+              onChange={setFigure}
+            />
+          </View>
 
-        <Text style={styles.sectionLabel}>{t.settings.colour}</Text>
-        <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel={t.settings.colour}>
-          {ACCENT_IDS.map((id) => {
-            const isSelected = id === accentId;
-            return (
-              <Pressable
-                key={id}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={t.settings.colours[id]}
-                onPress={() => setAccent(id)}
-                style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>
-                <View
-                  style={[
-                    styles.swatch,
-                    { backgroundColor: Accents[id].accent },
-                    isSelected && styles.swatchSelected,
-                  ]}>
-                  {isSelected && <Ionicons name="checkmark" size={24} color={Colors.onAccent} />}
+          <View style={[styles.setting, styles.divided]}>
+            <View style={styles.labelRow}>
+              <Text style={styles.rowLabel}>{t.settings.colour}</Text>
+              <Text style={[styles.colourName, { color: accent }]}>
+                {t.settings.colours[accentId]}
+              </Text>
+            </View>
+            <View
+              style={styles.swatches}
+              accessibilityRole="radiogroup"
+              accessibilityLabel={t.settings.colour}>
+              {SWATCH_ROWS.map((row) => (
+                <View key={row[0]} style={styles.swatchRow}>
+                  {row.map((id) => {
+                    const isSelected = id === accentId;
+                    return (
+                      <Pressable
+                        key={id}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: isSelected }}
+                        accessibilityLabel={t.settings.colours[id]}
+                        onPress={() => setAccent(id)}
+                        style={({ pressed }) => [
+                          styles.swatch,
+                          { backgroundColor: Accents[id].accent },
+                          isSelected && styles.swatchSelected,
+                          pressed && styles.pressed,
+                        ]}>
+                        {isSelected && (
+                          <Ionicons name="checkmark" size={20} color={Colors.onAccent} />
+                        )}
+                      </Pressable>
+                    );
+                  })}
                 </View>
-              </Pressable>
-            );
-          })}
+              ))}
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.about}>
+          <Text style={styles.aboutText}>{t.settings.localOnly}</Text>
+          {VERSION !== undefined && (
+            <Text style={styles.aboutText}>{t.settings.version(VERSION)}</Text>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -90,6 +122,46 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
+    gap: Spacing.md,
+  },
+  card: {
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.border,
+    backgroundColor: IS_SHEET ? Colors.background : Colors.card,
+  },
+  setting: {
+    gap: Spacing.sm,
+    paddingVertical: Spacing.md,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
+  },
+  divided: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.border,
+  },
+  rowLabel: {
+    color: Colors.text,
+    ...Typography.body,
+  },
+  colourName: {
+    ...Typography.caption,
+  },
+  about: {
+    alignItems: 'center',
+    gap: Spacing.xs,
+    paddingTop: Spacing.sm,
+  },
+  aboutText: {
+    color: Colors.textDim,
+    fontSize: 13,
+    textAlign: 'center',
   },
   grabber: {
     alignSelf: 'center',
@@ -104,30 +176,19 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '700',
   },
-  sectionLabel: {
-    color: Colors.textDim,
-    fontSize: 13,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    marginTop: Spacing.lg,
-    marginBottom: Spacing.sm,
-  },
   swatches: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    gap: Spacing.sm,
   },
-  cell: {
-    width: '25%',
-    alignItems: 'center',
-    paddingVertical: Spacing.sm,
+  swatchRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
   pressed: {
     opacity: 0.7,
   },
   swatch: {
-    width: 52,
-    height: 52,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.pill,
