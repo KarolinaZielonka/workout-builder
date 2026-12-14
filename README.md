@@ -2,6 +2,16 @@
 
 Pick the body areas you want to train and get a 3–4 exercise workout with sets, reps and how-to steps.
 
+## Screenshots
+
+| Home | Pick areas | Generated plan |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/home.png" width="240" alt="Home screen with this week's workouts"> | <img src="docs/screenshots/build.png" width="240" alt="Body map with chest, shoulders and arms selected"> | <img src="docs/screenshots/plan.png" width="240" alt="Generated workout plan"> |
+
+| Tracking a set | Summary | History |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/workout.png" width="240" alt="Active workout on set 2 of 3"> | <img src="docs/screenshots/summary.png" width="240" alt="Workout summary with trained muscles"> | <img src="docs/screenshots/history.png" width="240" alt="History sheet listing saved workouts"> |
+
 ## Run it
 
 ```bash
