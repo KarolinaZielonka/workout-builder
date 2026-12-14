@@ -1,4 +1,4 @@
-# Workout Builder
+# rusz.
 
 Pick the body areas you want to train and get a 3–4 exercise workout with sets, reps and how-to steps.
 

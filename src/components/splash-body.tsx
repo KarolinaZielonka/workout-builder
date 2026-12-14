@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -10,7 +10,8 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { BodyMap } from '@/components/body-map';
-import { Colors } from '@/constants/theme';
+import { Wordmark } from '@/components/wordmark';
+import { Colors, Spacing } from '@/constants/theme';
 import { GROUPS } from '@/data/exercises';
 import { useFigure } from '@/lib/figure';
 import { useLaunch } from '@/lib/launch';
@@ -65,12 +66,21 @@ export function SplashBody({ onDone }: Props) {
     <Animated.View style={[styles.overlay, overlayStyle]} onLayout={() => SplashScreen.hide()}>
       <Animated.View style={bodyStyle}>
         <BodyMap primary={lit} figure={figure} maxScale={0.6} />
+        <View style={styles.brand}>
+          <Wordmark />
+        </View>
       </Animated.View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  brand: {
+    position: 'absolute',
+    top: '100%',
+    alignSelf: 'center',
+    paddingTop: Spacing.xl,
+  },
   overlay: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',

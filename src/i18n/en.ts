@@ -12,6 +12,7 @@ const amount = (value: number, unit: Unit) =>
 const title = (unit: Unit): string => (unit === 'seconds' ? 'Seconds' : 'Reps');
 
 export const en = {
+  appName: 'rusz.',
   locale: 'en-GB',
   languageLabel: 'Language',
   exerciseName: (exercise: Named) => exercise.name,
@@ -65,6 +66,8 @@ export const en = {
     female: 'Female',
     male: 'Male',
     colour: 'Colour',
+    localOnly: 'Everything is saved on this device only.',
+    version: (value: string) => `Version ${value}`,
     colours: {
       pink: 'Pink',
       coral: 'Coral',
@@ -77,7 +80,6 @@ export const en = {
     } satisfies Record<AccentId, string>,
   },
   home: {
-    headline: 'Let’s\nmove.',
     build: 'Build a workout',
     buildHint: 'Pick body areas and equipment',
     history: 'History',

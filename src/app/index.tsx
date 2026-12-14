@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlowBackground } from '@/components/glow-background';
 import { ResumeCard } from '@/components/resume-card';
 import { WeekStrip } from '@/components/week-strip';
+import { Wordmark } from '@/components/wordmark';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useAccent } from '@/lib/accent';
 import { useHistory } from '@/lib/history';
@@ -22,17 +23,15 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.screen}>
+      <Stack.Screen options={{ title: t.appName }} />
       <GlowBackground />
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + Spacing.xl, paddingBottom: insets.bottom + Spacing.lg },
+          { paddingTop: insets.top + Spacing.sm, paddingBottom: insets.bottom + Spacing.lg },
         ]}
         showsVerticalScrollIndicator={false}>
-        <View>
-          <Text style={styles.headline} accessibilityRole="header">
-            {t.home.headline}
-          </Text>
+        <View style={styles.intro}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.settings.open}
@@ -40,6 +39,7 @@ export default function HomeScreen() {
             style={({ pressed }) => [styles.settings, pressed && styles.pressed]}>
             <Ionicons name="settings-outline" size={22} color={Colors.text} />
           </Pressable>
+          <Wordmark width={260} header />
         </View>
 
         <View style={styles.actions}>
@@ -79,17 +79,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     gap: Spacing.xl,
   },
-  headline: {
-    color: Colors.text,
-    fontSize: 84,
-    lineHeight: 82,
-    fontWeight: '800',
-    letterSpacing: -3,
+  intro: {
+    gap: Spacing.md,
   },
   settings: {
-    position: 'absolute',
-    top: -Spacing.lg,
-    right: 0,
+    alignSelf: 'flex-end',
     width: 44,
     height: 44,
     alignItems: 'center',

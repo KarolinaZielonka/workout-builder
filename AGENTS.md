@@ -42,11 +42,11 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## This project
 
-Workout Builder: pick up to three body areas and equipment, get a generated workout, track sets and weights, and review saved history. Everything is local to the device; there is no backend and no account.
+rusz. (repo and slug: `workout-builder`): pick up to three body areas and equipment, get a generated workout, track sets and weights, and review saved history. Everything is local to the device; there is no backend and no account.
 
 - **Package manager:** npm (`package-lock.json`). Use `npx`, not `bunx` or `yarn`.
 - **Dark theme only.** Take every colour, spacing and radius from `src/constants/theme.ts`; do not hard-code hex values. The accent colour is the user's choice: read `accent` and `accentDim` from `useAccent()` and apply them inline, never in `StyleSheet.create`. Every preset in `Accents` must stay light enough for `Colors.onAccent` text.
-- **Tests:** none yet. Verify with lint, typecheck and React Doctor.
+- **Tests:** `npm test` runs the Node unit tests in `tests/*.test.mjs` (generator, history, rest alert, session). Run it with lint, typecheck and React Doctor.
 
 ### Where things live
 
