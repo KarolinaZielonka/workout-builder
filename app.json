@@ -7,6 +7,9 @@
     "icon": "./assets/images/icon.png",
     "scheme": "workoutbuilder",
     "userInterfaceStyle": "dark",
+    "ios": {
+      "bundleIdentifier": "com.kzielonka.workoutbuilder"
+    },
     "android": {
       "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
       "adaptiveIcon": {
@@ -45,12 +48,19 @@
         {
           "supportedLocales": ["en", "pl"]
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "backgroundColor": "#050506"
+    "backgroundColor": "#050506",
+    "extra": {
+      "eas": {
+        "projectId": "70d04073-414f-464e-bd58-822e828551db"
+      }
+    },
+    "owner": "karozielonkas-team"
   }
 }
