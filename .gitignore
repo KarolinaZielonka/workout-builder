@@ -41,3 +41,7 @@ example
 # generated native folders
 /ios
 /android
+
+# Local promo export and editable project archive
+/docs/promo/rusz-promo.mp4
+/docs/promo/rusz-source.zip

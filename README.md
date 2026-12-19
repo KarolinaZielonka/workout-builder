@@ -1,6 +1,6 @@
 # rusz.
 
-Pick the body areas you want to train and get a 3–4 exercise workout with sets, reps and how-to steps.
+Pick up to three body areas or choose a full-body workout. Select your equipment and set a time limit or exercise count, then track each set and review your history.
 
 ## Screenshots
 
@@ -11,6 +11,8 @@ Pick the body areas you want to train and get a 3–4 exercise workout with sets
 | Tracking a set | Summary | History |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/workout.png" width="240" alt="Active workout on set 2 of 3"> | <img src="docs/screenshots/summary.png" width="240" alt="Workout summary with trained muscles"> | <img src="docs/screenshots/history.png" width="240" alt="History sheet listing saved workouts"> |
+
+[Full screenshot gallery in English and Polish](docs/screenshots/README.md) · [Project roadmap](IDEAS.md)
 
 ## Run it
 
