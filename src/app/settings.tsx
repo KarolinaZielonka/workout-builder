@@ -22,8 +22,9 @@ export default function SettingsScreen() {
   const { id: accentId, accent, setAccent } = useAccent();
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
+    // Keep the native sheet from resizing the scroll view over the footer.
+    <View collapsable={false} style={styles.screen}>
+      <View collapsable={false} style={styles.header}>
         {Platform.OS === 'android' && <View style={styles.grabber} />}
         <Text style={styles.title} accessibilityRole="header">
           {t.settings.title}
@@ -32,7 +33,7 @@ export default function SettingsScreen() {
       <ScrollView
         nestedScrollEnabled
         bounces={false}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
           <View style={styles.setting}>
@@ -99,14 +100,13 @@ export default function SettingsScreen() {
             </View>
           </View>
         </View>
-
-        <View style={styles.about}>
-          <Text style={styles.aboutText}>{t.settings.localOnly}</Text>
-          {VERSION !== undefined && (
-            <Text style={styles.aboutText}>{t.settings.version(VERSION)}</Text>
-          )}
-        </View>
       </ScrollView>
+      <View style={[styles.about, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
+        <Text style={styles.aboutText}>{t.settings.localOnly}</Text>
+        {VERSION !== undefined && (
+          <Text style={styles.aboutText}>{t.settings.version(VERSION)}</Text>
+        )}
+      </View>
     </View>
   );
 }
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.lg,
-    gap: Spacing.md,
+    paddingBottom: Spacing.sm,
   },
   card: {
     paddingHorizontal: Spacing.md,
@@ -154,6 +154,7 @@ const styles = StyleSheet.create({
     ...Typography.caption,
   },
   about: {
+    paddingHorizontal: Spacing.lg,
     alignItems: 'center',
     gap: Spacing.xs,
     paddingTop: Spacing.sm,

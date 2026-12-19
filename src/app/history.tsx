@@ -48,10 +48,10 @@ export default function HistoryScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.container}>
       <SectionList
         nestedScrollEnabled
-        style={styles.screen}
+        style={styles.list}
         ListHeaderComponent={
           <View style={styles.header}>
             {IS_SHEET && <View style={styles.grabber} />}
@@ -135,7 +135,12 @@ export default function HistoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  // Keep the iOS list directly inside the native sheet for initial sizing.
+  container: {
+    flex: 1,
+    backgroundColor: Platform.OS === 'ios' ? undefined : SURFACE,
+  },
+  list: {
     flex: 1,
     backgroundColor: SURFACE,
   },
