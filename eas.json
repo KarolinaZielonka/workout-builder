@@ -6,14 +6,14 @@
     "preview": {
       "distribution": "internal",
       "android": {
-        "buildType": "apk"
+        "gradleCommand": ":app:assembleRelease --max-workers=1 --no-parallel -Pkotlin.compiler.execution.strategy=in-process"
       }
     },
     "production": {
       "distribution": "store",
       "autoIncrement": true,
       "android": {
-        "buildType": "app-bundle"
+        "gradleCommand": ":app:bundleRelease --max-workers=1 --no-parallel -Pkotlin.compiler.execution.strategy=in-process"
       }
     }
   },
