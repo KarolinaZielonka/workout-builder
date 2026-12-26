@@ -22,6 +22,7 @@ import { useLanguage } from '@/lib/language';
 
 export type PlanParams = {
   groups?: string;
+  location?: string;
   equipment?: string;
   count?: string;
   minutes?: string;
@@ -35,6 +36,7 @@ function parseRequest(params: PlanParams): WorkoutRequest {
   const minutes = Number(params.minutes);
   const equipment = (params.equipment ?? '').split(',').filter(isSelectableEquipment);
   return {
+    location: params.location === 'home' ? 'home' : 'gym',
     groups: (params.groups ?? '').split(',').filter(isGroupId),
     equipment: equipment.length ? equipment : ['bodyweight'],
     count: Number.isInteger(count)
@@ -64,7 +66,9 @@ export function usePlan(params: PlanParams) {
   const [undo, setUndo] = useState<Undo>();
 
   const swap = (index: number) => {
-    const replacement = swapExercise(EXERCISES, plan.workout, index, request.equipment);
+    const replacement = swapExercise(
+      EXERCISES, plan.workout, index, request.equipment, Math.random, request.location,
+    );
     if (!replacement) return false;
     setUndo({ id: (undo?.id ?? 0) + 1, previous: plan, replacement });
     setPlan({

@@ -28,6 +28,7 @@ The app already supports per-set weights and schedules local rest notifications.
 
 ## Later ideas
 
+- Offer an optional stretching section after a workout is saved. Use stretches from Free Exercise DB that match the areas trained.
 - Personal records, favourites, progress charts and saved equipment profiles.
 - Optional weight suggestions based on previous weights and effort ratings.
 - HYROX-style intervals with alternating work and rest periods.

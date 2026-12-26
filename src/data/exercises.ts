@@ -24,6 +24,7 @@ export type Exercise = {
   unit: 'reps' | 'seconds';
   instructions: string[];
   images: string[];
+  home: boolean;
 };
 
 export const EXERCISES = data as Exercise[];
@@ -38,12 +39,15 @@ export const GROUPS: { id: GroupId; slugs: Slug[] }[] = [
   { id: 'legs', slugs: ['quadriceps', 'hamstring', 'calves', 'adductors'] },
 ];
 
+export const HOME_EQUIPMENT: EquipmentClass[] = ['bodyweight', 'dumbbell', 'kettlebell'];
+
 export const ALL_EQUIPMENT: EquipmentClass[] = [
   'bodyweight',
   'barbell',
   'dumbbell',
   'kettlebell',
   'machine',
+  'cable',
 ];
 
 const IMAGE_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';

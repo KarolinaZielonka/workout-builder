@@ -1,0 +1,9 @@
+appId: com.kzielonka.workoutbuilder
+---
+- repeat:
+    while:
+      visible: "Cancel"
+    commands:
+      - tapOn: "Cancel"
+- tapOn: "Build a workout"
+- waitForAnimationToEnd

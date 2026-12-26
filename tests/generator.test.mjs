@@ -67,3 +67,40 @@ test('deselecting bodyweight excludes it from plans and swaps even when choices 
   const mixed = generatePlan(pool, { ...request, equipment: ['dumbbell', 'bodyweight'] }, () => 0);
   assert.deepEqual(mixed.workout.map((e) => e.equipment), ['dumbbell', 'bodyweight', 'bodyweight']);
 });
+
+test('home bodyweight covers every area and supports swaps without gym fixtures', () => {
+  const request = { groups: FULL_BODY_GROUPS, equipment: ['bodyweight'], location: 'home', count: 7 };
+  for (const random of [() => 0, () => 0.999]) {
+    const { workout } = generatePlan(exercises, request, random);
+    assert.deepEqual(new Set(workout.map((item) => item.group)), new Set(FULL_BODY_GROUPS));
+    for (const [index, item] of workout.entries()) {
+      assert.ok(item.home && item.equipment === 'bodyweight');
+      const swap = swapExercise(exercises, workout, index, request.equipment, random, 'home');
+      assert.ok(swap?.home && swap.equipment === 'bodyweight');
+      assert.equal(swap.group, item.group);
+      assert.ok(!workout.includes(swap));
+    }
+  }
+});
+
+test('inverted rows remain available only in the gym, including timed plans and swaps', () => {
+  const pool = exercises.filter((item) => ['Inverted_Row', 'Superman'].includes(item.id));
+  const options = { groups: ['back'], equipment: ['bodyweight'], count: 2, minutes: 30 };
+  const home = generatePlan(pool, { ...options, location: 'home' });
+  assert.deepEqual(home.workout.map((item) => item.id), ['Superman']);
+  assert.equal(swapExercise(pool, home.workout, 0, options.equipment, Math.random, 'home'), undefined);
+  assert.equal(swapExercise(pool, home.workout, 0, options.equipment)?.id, 'Inverted_Row');
+  assert.equal(generatePlan(pool, { ...options, location: 'gym' }).workout.length, 2);
+});
+
+test('home weights respect selected equipment and exclude bench movements', () => {
+  for (const id of ['dumbbell', 'kettlebell']) {
+    const { workout } = generatePlan(exercises, {
+      groups: FULL_BODY_GROUPS, location: 'home', equipment: [id], count: 12,
+    });
+    assert.equal(workout.length, 12);
+    assert.deepEqual(new Set(workout.map((item) => item.group)), new Set(FULL_BODY_GROUPS));
+    assert.ok(workout.every((item) => item.home && item.equipment === id));
+  }
+  assert.ok(!exercises.some((item) => item.home && /bench|inverted.row|pullups|chin-up|dumbbell_flyes/i.test(item.id)));
+});

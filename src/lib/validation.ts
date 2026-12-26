@@ -109,8 +109,8 @@ export function isSnapshot(value: unknown): value is SessionSnapshot {
     !object(request) ||
     !groups(request.groups) ||
     !Array.isArray(request.equipment) ||
-    // Workouts started before cables left the picker can still be resumed.
-    !request.equipment.every((id) => id === 'cable' || isSelectableEquipment(id)) ||
+    !request.equipment.every(isSelectableEquipment) ||
+    (request.location !== undefined && request.location !== 'home' && request.location !== 'gym') ||
     !count(request.count) ||
     (request.minutes !== undefined && !positive(request.minutes))
   )

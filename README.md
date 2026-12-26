@@ -28,9 +28,15 @@ Scan the QR code with the Expo Go app on Android.
 - `npm test` — run the regression tests with Node.js 22.6 or newer
 - `npm run typecheck` — TypeScript check
 - `npm run lint` — ESLint
-- `npm run build:exercises` — rebuild `src/data/exercises.json` from the curated list in `scripts/build-exercises.mjs`
+- `npm run build:exercises` — rebuild `src/data/exercises.json` from Free Exercise DB. Pass `-- path/to/exercises.json` to use a local source snapshot.
 
 ## Credits
 
 Exercise data and photos: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain).
 Body figure: [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) (MIT).
+
+## Exercise catalog
+
+The importer in `scripts/build-exercises.mjs` keeps existing exercise IDs and corrections in `OVERRIDES`. It also imports beginner strength exercises and intermediate bodyweight and kettlebell exercises with supported muscles, equipment, instructions and two photos. Use `EXCLUDED` for unsuitable variants and `CUSTOM` for original exercises. Add Polish names by ID in `src/i18n/exercise-names.pl.json` and rerun the build.
+
+New imports default to Gym. Add IDs to `HOME` only after checking the instructions and photos for extra equipment, furniture or a partner. Home supports floor exercises, dumbbells and kettlebells.

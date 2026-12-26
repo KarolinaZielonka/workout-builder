@@ -138,6 +138,9 @@ export const pl: Translations = {
     keep: 'Zostaw',
   },
   build: {
+    location: 'Gdzie ćwiczysz?',
+    home: 'W domu',
+    gym: 'Na siłowni',
     fullBodyHint: 'Całe ciało. Dotknij partii, aby zmienić.',
     limitHint: 'Trzy partie. Usuń jedną, aby zmienić.',
     pickHint: 'Wybierz do trzech partii ciała.',

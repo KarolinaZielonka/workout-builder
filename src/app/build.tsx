@@ -10,6 +10,7 @@ import { Stepper } from '@/components/stepper';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import {
   ALL_EQUIPMENT,
+  HOME_EQUIPMENT,
   GROUPS,
   groupForSlug,
   type GroupId,
@@ -25,6 +26,7 @@ import {
   MAX_EXERCISES,
   MIN_EXERCISES,
   TIME_OPTIONS,
+  type WorkoutLocation,
 } from '@/lib/generator';
 import { useLanguage } from '@/lib/language';
 
@@ -39,7 +41,12 @@ export default function BuildScreen() {
   const selectedStyle = { backgroundColor: accent };
   const { t } = useLanguage();
   const [selected, setSelected] = useState<GroupId[]>([]);
-  const [equipment, setEquipment] = useState<EquipmentClass[]>(ALL_EQUIPMENT);
+  const [location, setLocation] = useState<WorkoutLocation>('gym');
+  const [equipmentByLocation, setEquipmentByLocation] = useState<Record<WorkoutLocation, EquipmentClass[]>>({
+    gym: ALL_EQUIPMENT,
+    home: ['bodyweight'],
+  });
+  const equipment = equipmentByLocation[location];
   const [count, setCount] = useState(DEFAULT_EXERCISES);
   const [isFullBody, setIsFullBody] = useState(false);
   const [lengthMode, setLengthMode] = useState<LengthMode>('count');
@@ -65,7 +72,7 @@ export default function BuildScreen() {
   };
 
   const groups = isFullBody ? FULL_BODY_GROUPS : selected;
-  const equipmentHint = equipmentIssue(t, selected, equipment);
+  const equipmentHint = equipmentIssue(t, selected, equipment, location);
   const minimum = Math.max(MIN_EXERCISES, selected.length);
   const exerciseCount = Math.max(minimum, count);
   const selectedIds = new Set(groups);
@@ -126,9 +133,20 @@ export default function BuildScreen() {
           })}
         </View>
 
+        <Text style={styles.sectionLabel}>{t.build.location}</Text>
+        <Segments<WorkoutLocation>
+          label={t.build.location}
+          options={[
+            { id: 'home', label: t.build.home },
+            { id: 'gym', label: t.build.gym },
+          ]}
+          value={location}
+          onChange={setLocation}
+        />
         <EquipmentPicker
+          location={location}
           equipment={equipment}
-          onChange={setEquipment}
+          onChange={(items) => setEquipmentByLocation({ ...equipmentByLocation, [location]: items })}
           equipmentHint={equipmentHint}
         />
 
@@ -196,6 +214,7 @@ export default function BuildScreen() {
             router.push({
               pathname: '/workout',
               params: {
+                location,
                 groups: groups.join(','),
                 equipment: equipment.join(','),
                 ...(lengthMode === 'count'
@@ -211,16 +230,20 @@ export default function BuildScreen() {
 }
 
 function EquipmentPicker({
+  location,
   equipment,
   onChange,
   equipmentHint,
 }: {
+  location: WorkoutLocation;
   equipment: EquipmentClass[];
   onChange: (selection: EquipmentClass[]) => void;
   equipmentHint?: string;
 }) {
   const { t } = useLanguage();
-  const allSelected = equipment.length === ALL_EQUIPMENT.length;
+  const options = location === 'home' ? HOME_EQUIPMENT : ALL_EQUIPMENT;
+  const selected = new Set(equipment);
+  const allSelected = selected.size === options.length;
   return (
     <>
       <Text style={styles.sectionLabel}>{t.build.equipment}</Text>
@@ -228,10 +251,10 @@ function EquipmentPicker({
         <EquipmentChip
           label={t.build.all}
           checked={allSelected}
-          onPress={() => onChange(allSelected ? [] : ALL_EQUIPMENT)}
+          onPress={() => onChange(allSelected ? [] : options)}
         />
-        {ALL_EQUIPMENT.map((id) => {
-          const checked = equipment.includes(id);
+        {options.map((id) => {
+          const checked = selected.has(id);
           return (
             <EquipmentChip
               key={id}

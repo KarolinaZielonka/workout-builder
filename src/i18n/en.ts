@@ -104,6 +104,9 @@ export const en = {
     keep: 'Keep it',
   },
   build: {
+    location: 'Where are you training?',
+    home: 'Home',
+    gym: 'Gym',
     fullBodyHint: 'Full body. Tap an area to change.',
     limitHint: 'Three areas. Remove one to change.',
     pickHint: 'Tap up to three areas to train.',

@@ -7,7 +7,10 @@ export type Prescription = {
   startingReps: number;
 };
 
+export type WorkoutLocation = 'home' | 'gym';
+
 export type WorkoutRequest = {
+  location?: WorkoutLocation;
   groups: GroupId[];
   equipment: EquipmentClass[];
   count: number;
@@ -48,8 +51,12 @@ export const DEFAULT_SETS = 3;
 const REDUCED_SETS = 2;
 const UNUSED_TIME_NOTICE_SECONDS = 300;
 
-function isAvailable(exercise: Exercise, equipment: EquipmentClass[]): boolean {
-  return equipment.includes(exercise.equipment);
+export function isAvailable(
+  exercise: Exercise,
+  equipment: EquipmentClass[],
+  location: WorkoutLocation = 'gym',
+): boolean {
+  return equipment.includes(exercise.equipment) && (location === 'gym' || exercise.home);
 }
 
 function pickRandom<T>(items: T[], random: Random): T {
@@ -119,7 +126,7 @@ function pickWhile(
 
 export function generatePlan(
   exercises: Exercise[],
-  { groups, equipment, count, minutes }: WorkoutRequest,
+  { groups, equipment, count, minutes, location }: WorkoutRequest,
   random: Random = Math.random,
 ): Plan {
   // Start shorter full-body plans with lower body, push and pull. Rotate accessory work.
@@ -132,7 +139,7 @@ export function generatePlan(
     const accessory: GroupId[] = random() < 0.5 ? ['core', 'arms'] : ['arms', 'core'];
     groups = [lower[0], 'back', push[0], accessory[0], lower[1], push[1], accessory[1]];
   }
-  const pool = exercises.filter((exercise) => isAvailable(exercise, equipment));
+  const pool = exercises.filter((exercise) => isAvailable(exercise, equipment, location));
 
   if (minutes === undefined) {
     const { picked } = pickWhile(pool, groups, random, (current) => current.length < count);
@@ -163,13 +170,14 @@ export function swapExercise(
   index: number,
   equipment: EquipmentClass[],
   random: Random = Math.random,
+  location: WorkoutLocation = 'gym',
 ): Exercise | undefined {
   const current = workout[index];
   const inWorkout = new Set(workout);
   const candidates = exercises.filter(
     (exercise) =>
       exercise.group === current.group &&
-      isAvailable(exercise, equipment) &&
+      isAvailable(exercise, equipment, location) &&
       !inWorkout.has(exercise),
   );
   if (candidates.length === 0) return undefined;

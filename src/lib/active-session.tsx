@@ -36,7 +36,7 @@ type ActiveSessionContextValue = {
   clear: () => void;
 };
 
-const STORAGE_KEY = 'session:v4';
+const STORAGE_KEY = 'session:v5';
 const ABANDONED_AFTER_MS = 12 * 60 * 60 * 1000;
 
 const ActiveSessionContext = createContext<ActiveSessionContextValue | null>(null);
