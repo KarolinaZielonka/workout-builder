@@ -100,7 +100,10 @@ export const pl: Translations = {
     female: 'Kobieta',
     male: 'Mężczyzna',
     colour: 'Kolor',
-    localOnly: 'Wszystko jest zapisywane tylko na tym urządzeniu.',
+    privacy: 'Polityka prywatności',
+    support: 'Pomoc i kontakt',
+    disclaimer: 'rusz. służy do treningu ogólnorozwojowego. Nie jest wyrobem medycznym, nie diagnozuje ani nie leczy chorób i im nie zapobiega. W sprawach zdrowia, diagnozy i leczenia skonsultuj się z lekarzem.',
+    localOnly: 'Treningi są zapisywane na tym urządzeniu.',
     version: (value) => `Wersja ${value}`,
     colours: {
       pink: 'Różowy',

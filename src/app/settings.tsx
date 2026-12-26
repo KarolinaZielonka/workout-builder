@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
+import { Link } from 'expo-router';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +12,7 @@ import { useFigure } from '@/lib/figure';
 import { useLanguage } from '@/lib/language';
 
 const IS_SHEET = Platform.OS !== 'web';
+const HELP_URL = 'https://github.com/KarolinaZielonka/workout-builder/blob/main/docs';
 const VERSION = Constants.expoConfig?.version;
 const SWATCH_ROWS = [ACCENT_IDS.slice(0, 4), ACCENT_IDS.slice(4)];
 const LANGUAGE_OPTIONS = LANGUAGES.map(({ id, name }) => ({ id, label: name }));
@@ -20,6 +22,11 @@ export default function SettingsScreen() {
   const { language, setLanguage, t } = useLanguage();
   const { figure, setFigure } = useFigure();
   const { id: accentId, accent, setAccent } = useAccent();
+
+  const resources = [
+    { label: t.settings.privacy, path: language === 'pl' ? 'privacy.md#polityka-prywatności-rusz' : 'privacy.md' },
+    { label: t.settings.support, path: language === 'pl' ? 'support.md#pomoc-rusz' : 'support.md' },
+  ];
 
   return (
     // Keep the native sheet from resizing the scroll view over the footer.
@@ -100,6 +107,19 @@ export default function SettingsScreen() {
             </View>
           </View>
         </View>
+        <View style={styles.resources}>
+          {resources.map(({ label, path }) => (
+            <Link key={path} href={`${HELP_URL}/${path}`} asChild>
+              <Pressable
+                accessibilityRole="link"
+                style={({ pressed }) => [styles.resource, pressed && styles.pressed]}>
+                <Text style={[styles.rowLabel, { color: accent }]}>{label}</Text>
+                <Ionicons name="open-outline" size={18} color={accent} />
+              </Pressable>
+            </Link>
+          ))}
+          <Text style={styles.disclaimer}>{t.settings.disclaimer}</Text>
+        </View>
       </ScrollView>
       <View style={[styles.about, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
         <Text style={styles.aboutText}>{t.settings.localOnly}</Text>
@@ -152,6 +172,22 @@ const styles = StyleSheet.create({
   },
   colourName: {
     ...Typography.caption,
+  },
+  resources: {
+    marginTop: Spacing.md,
+    paddingHorizontal: Spacing.md,
+  },
+  resource: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  disclaimer: {
+    ...Typography.caption,
+    color: Colors.textDim,
+    marginVertical: Spacing.sm,
+    lineHeight: 20,
   },
   about: {
     paddingHorizontal: Spacing.lg,

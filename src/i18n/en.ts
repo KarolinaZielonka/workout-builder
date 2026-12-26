@@ -66,7 +66,10 @@ export const en = {
     female: 'Female',
     male: 'Male',
     colour: 'Colour',
-    localOnly: 'Everything is saved on this device only.',
+    privacy: 'Privacy policy',
+    support: 'Help and contact',
+    disclaimer: 'rusz. provides general fitness guidance. It is not a medical device and does not diagnose, treat, cure or prevent medical conditions. Consult a healthcare professional for medical advice, diagnosis or treatment.',
+    localOnly: 'Your workouts are saved on this device.',
     version: (value: string) => `Version ${value}`,
     colours: {
       pink: 'Pink',
