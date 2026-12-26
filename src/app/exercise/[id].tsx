@@ -1,11 +1,10 @@
-import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BodyMap } from '@/components/body-map';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { getExercise, imageUrls } from '@/data/exercises';
+import { getExercise } from '@/data/exercises';
 import { useAccent } from '@/lib/accent';
 import { useFigure } from '@/lib/figure';
 import { DEFAULT_SETS, prescribe } from '@/lib/generator';
@@ -32,7 +31,6 @@ export default function ExerciseScreen() {
     exercise,
     Number.isInteger(plannedSets) && plannedSets > 0 ? plannedSets : DEFAULT_SETS,
   );
-  const frames = imageUrls(exercise);
   const name = t.exerciseName(exercise);
 
   return (
@@ -64,23 +62,6 @@ export default function ExerciseScreen() {
           )}
         </View>
       </View>
-
-      {frames.length > 0 && (
-        <View style={styles.frames}>
-          {frames.map((uri, index) => (
-            <View key={uri} style={styles.frame}>
-              <Image
-                source={{ uri }}
-                style={styles.image}
-                contentFit="cover"
-                transition={150}
-                accessibilityLabel={`${name}, ${t.exercise.frames[index] ?? t.exercise.position}`}
-              />
-              <Text style={styles.frameLabel}>{t.exercise.frames[index] ?? t.exercise.step(index + 1)}</Text>
-            </View>
-          ))}
-        </View>
-      )}
 
       {exercise.instructions.length > 0 && (
         <>
@@ -193,26 +174,6 @@ const styles = StyleSheet.create({
   legendLabel: {
     color: Colors.textDim,
     fontSize: 14,
-  },
-  frames: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-  },
-  frame: {
-    flex: 1,
-    gap: Spacing.xs,
-  },
-  image: {
-    width: '100%',
-    aspectRatio: 4 / 3,
-    borderRadius: 20,
-    backgroundColor: Colors.card,
-  },
-  frameLabel: {
-    color: Colors.textDim,
-    fontSize: 13,
-    fontWeight: '600',
-    textAlign: 'center',
   },
   sectionLabel: {
     color: Colors.textDim,

@@ -14,7 +14,9 @@ Swipe a workout left in History to delete it. Saved exercise defaults and prefer
 
 Optional rest reminders are scheduled on your device. You can turn them off in system notification settings.
 
-When you open exercise instructions, the app may request photos from GitHub. The image path identifies the exercise. GitHub receives the request, including your IP address and technical information. The app does not attach your workout log, reps or weights. GitHub also hosts our support and privacy pages. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) for its processing and retention practices.
+In the release build, exercise instructions and muscle diagrams are bundled with the app and work offline. Opening a support or privacy link takes you to GitHub in your browser.
+
+Earlier test builds (iOS through build 3 and Android through build 6) may request exercise photos from GitHub. The image path identifies the exercise. GitHub receives the request, including your IP address and technical information. The app does not attach your workout log, reps or weights. GitHub also hosts our support and privacy pages. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) for its processing and retention practices.
 
 ## Contacting support
 
@@ -34,7 +36,9 @@ Aby usunąć trening, przesuń go w lewo w historii. Wartości domyślne ćwicze
 
 Opcjonalne przypomnienia o końcu przerwy są planowane lokalnie. Możesz je wyłączyć w ustawieniach powiadomień urządzenia.
 
-Po otwarciu instrukcji aplikacja może pobrać zdjęcia z GitHub. Adres zdjęcia wskazuje ćwiczenie. GitHub otrzymuje adres IP i informacje techniczne. Aplikacja nie przesyła historii treningów, liczby powtórzeń ani obciążeń. GitHub udostępnia też strony pomocy i prywatności. Szczegóły przetwarzania i przechowywania danych opisuje [polityka prywatności GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+W wersji przeznaczonej do publikacji instrukcje i schematy mięśni są częścią aplikacji i działają offline. Linki do pomocy i polityki prywatności otwierają GitHub w przeglądarce.
+
+Wcześniejsze wersje testowe (iOS do kompilacji 3 i Android do kompilacji 6 włącznie) mogą pobierać zdjęcia ćwiczeń z GitHub. Adres zdjęcia wskazuje ćwiczenie. GitHub otrzymuje adres IP i informacje techniczne. Aplikacja nie przesyła historii treningów, liczby powtórzeń ani obciążeń. GitHub udostępnia też strony pomocy i prywatności. Szczegóły przetwarzania i przechowywania danych opisuje [polityka prywatności GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ### Pomoc
 

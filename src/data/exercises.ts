@@ -23,7 +23,6 @@ export type Exercise = {
   secondary: Slug[];
   unit: 'reps' | 'seconds';
   instructions: string[];
-  images: string[];
   home: boolean;
 };
 
@@ -50,8 +49,6 @@ export const ALL_EQUIPMENT: EquipmentClass[] = [
   'cable',
 ];
 
-const IMAGE_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
-
 export function groupForSlug(slug: Slug | undefined): GroupId | undefined {
   return GROUPS.find((group) => slug !== undefined && group.slugs.includes(slug))?.id;
 }
@@ -60,10 +57,6 @@ const exercisesById = new Map(EXERCISES.map((exercise) => [exercise.id, exercise
 
 export function getExercise(id: string): Exercise | undefined {
   return exercisesById.get(id);
-}
-
-export function imageUrls(exercise: Exercise): string[] {
-  return exercise.images.map((image) => IMAGE_BASE + image);
 }
 
 export function isGroupId(value: string): value is GroupId {

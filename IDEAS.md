@@ -17,8 +17,8 @@ The app already supports per-set weights and schedules local rest notifications.
 - Remember the last equipment selection.
 - Start a new workout from a history entry with the previous exercises and weights.
 - Translate exercise instructions into Polish. The interface and exercise names are already translated.
-- Make exercise photos available offline.
-- Add privacy and support information before store submission.
+- Add original or licensed exercise illustrations.
+- [x] Add privacy and support information before store submission.
 
 ## Phase 3 — Beta distribution
 
@@ -38,7 +38,7 @@ The app already supports per-set weights and schedules local rest notifications.
 
 ## Exercise animation research
 
-The exercise page currently shows start and end photos. These options were explored in December 2026.
+The exercise page uses local diagrams and instructions. Earlier test builds used remote photos. These options were explored in December 2026.
 
 - **Ready-made:** [Open Exercises Dataset](https://github.com/laurentwu/open-exercises-dataset) has 1,157 animated WebP/GIF illustrations under CC BY 4.0 (credit line required). 55 of our 112 match by name, most others under a different slug. White background, about 500 KB each. The repo is new and does not say who made the art, so check that before shipping.
 - **Our own, 2D (preferred):** run pose detection (MediaPipe) on each exercise's start and end photo, save the joints as JSON, and draw a figure in Skia that moves between them, using theme colours. About half a day for 5 exercises, 2–3 days for all 112.

@@ -46,6 +46,8 @@ const GROUP_BY_MUSCLE = {
 
 // Specialist setups, unsuitable movements and near-duplicate variants.
 const EXCLUDED = new Set([
+  'Kettlebell_Halo',
+  'Kettlebell_Halo_With_Overhead_Extension',
   'Advanced_Kettlebell_Windmill',
   'Alternating_Hang_Clean',
   'Anti-Gravity_Press',
@@ -234,7 +236,7 @@ function eligible(raw) {
     (raw.level === 'beginner' ||
       (raw.level === 'intermediate' && ['body only', 'kettlebells'].includes(raw.equipment))) &&
     CLASS_BY_EQUIPMENT[raw.equipment] && GROUP_BY_MUSCLE[raw.primaryMuscles[0]] &&
-    raw.instructions.length && raw.images.length >= 2 && !EXCLUDED.has(raw.id);
+    raw.instructions.length && !EXCLUDED.has(raw.id);
 }
 
 // Preserve existing IDs, group assignments and corrections across upstream updates.
@@ -427,7 +429,6 @@ const CUSTOM = [
       'Bend your elbows and lower the weights until your upper arms gently touch the floor. Keep your wrists above your elbows.',
       'Pause, then press the dumbbells back up without bouncing your arms off the floor.',
     ],
-    images: [],
   },
   {
     id: 'custom_prone_w_raise',
@@ -444,7 +445,6 @@ const CUSTOM = [
       'Draw your shoulder blades together and lift your elbows and hands slightly off the floor. Keep your chest and hips down.',
       'Pause briefly, then lower your arms slowly.',
     ],
-    images: [],
   },
   {
     id: 'custom_shoulder_taps',
@@ -461,7 +461,6 @@ const CUSTOM = [
       'Keep your hips level as you lift one hand to touch the opposite shoulder.',
       'Return your hand to the floor and switch sides. Count one tap on each side as one repetition.',
     ],
-    images: [],
   },
   {
     id: 'custom_pike_push_up',
@@ -479,7 +478,6 @@ const CUSTOM = [
       'Bend your elbows and lower the top of your head toward the floor, slightly in front of your hands.',
       'Press back up until your arms are straight. Keep your hips high the whole time.',
     ],
-    images: [],
   },
 ];
 
@@ -544,7 +542,6 @@ for (const [group, entries] of Object.entries(entriesByGroup)) {
       ),
       unit: overrides.unit ?? 'reps',
       instructions,
-      images: raw.images,
     });
   }
 }

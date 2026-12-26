@@ -104,3 +104,11 @@ test('home weights respect selected equipment and exclude bench movements', () =
   }
   assert.ok(!exercises.some((item) => item.home && /bench|inverted.row|pullups|chin-up|dumbbell_flyes/i.test(item.id)));
 });
+
+test('exercise details include offline instructions and muscles without remote photos', () => {
+  for (const item of exercises) {
+    assert.ok(item.instructions.length && item.primary.length, item.id);
+    assert.ok(!('images' in item), item.id);
+    assert.doesNotMatch(JSON.stringify(item), /https?:\/\//i);
+  }
+});
