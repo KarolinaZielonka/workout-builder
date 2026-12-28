@@ -1,13 +1,11 @@
 # rusz. roadmap
 
-## Next — Make set weights easier to enter
+## Next — Verify weight entry and carry-forward on devices
 
-Workout feedback from 28 December 2026 points to two changes we can test together.
-
-- [ ] **Make weight selection easier.** The current control is hard to discover and use. Try a clearly labelled weight field with direct number entry and quick adjustment buttons. Test whether a first-time user can change a set's weight without help.
-- [ ] **Carry the first set's weight forward.** When the user changes set 1, use that weight for the remaining sets of the same exercise. Preserve completed sets and deliberate per-set overrides. For example, changing set 1 to 20 kg should fill sets 2 and 3 unless the user already chose a different weight for one of them.
-
-**Check the result.** Plan 15 kg for set 3, then enter 20 kg for set 1. Set 2 should show 20 kg and set 3 should still show 15 kg. Reopen the app and confirm that all three weights persist and no sets are marked complete. After recording sets 1 and 2, correct set 1 to 22 kg. Set 2 should keep its recorded 20 kg and set 3 its planned 15 kg.
+- [x] **Make weight selection easier.** Tap the outlined weight to type a value, swipe to adjust it or use the − and + buttons. Direct entry accepts a decimal comma or point.
+- [x] **Carry the first set's weight forward.** Unfinished sets of the same exercise follow set 1 unless they have an explicit weight. Changing reps alone keeps that link.
+- [ ] Ask a first-time user to change a weight without help. Check keyboard entry, cancellation and quick adjustments in the workout preview, live controls and set editor on iOS, Android and web.
+- [ ] **Check the result.** Plan 15 kg for set 3, then enter 20 kg for set 1. Set 2 should show 20 kg and set 3 should still show 15 kg. Reopen the app and confirm that all three weights persist and no sets are marked complete. After recording sets 1 and 2, correct set 1 to 22 kg. Set 2 should keep its recorded 20 kg and set 3 its planned 15 kg.
 
 ## Phase 1 — Stabilise the workout flow
 

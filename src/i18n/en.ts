@@ -115,6 +115,7 @@ export const en = {
     pickHint: 'Tap up to three areas to train.',
     equipment: 'Equipment',
     all: 'All',
+    selectOnly: 'Select only this item',
     selectEquipment: 'Select equipment',
     unavailable: (groups: string) =>
       `No matching exercises for ${groups}. Try adding equipment or bodyweight.`,
@@ -228,6 +229,9 @@ export const en = {
     aim: (target: string, unit: Unit) => `Aim for ${target}${unit === 'seconds' ? '' : ' reps'}.`,
   },
   weight: {
+    unit: 'kg',
+    edit: 'Edit weight',
+    range: 'Enter 0.5–300 kg with up to two decimal places.',
     label: 'Weight',
     forExercise: (name: string) => `Weight for ${name}`,
     value: (kg: number) => `${kg} kilograms`,

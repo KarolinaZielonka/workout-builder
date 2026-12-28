@@ -7,6 +7,7 @@ import { type Plan, prescribe, type WorkoutRequest } from '@/lib/generator';
 import { useLanguage } from '@/lib/language';
 import { useReps } from '@/lib/reps';
 import { prepareRestAlerts } from '@/lib/rest-alert';
+import { resolveTarget } from '@/lib/session-reducer';
 import { startingWeight } from '@/lib/weight-steps';
 import { useWeights } from '@/lib/weights';
 
@@ -50,10 +51,10 @@ export function useSession(plan: Plan, request: WorkoutRequest, resumed?: Sessio
   };
 
   const targetFor = (exercise: Exercise, index: number) =>
-    state?.targets?.[exercise.id]?.[index] ?? {
+    resolveTarget(state, exercise.id, index, {
       reps: saved[exercise.id] ?? prescribe(exercise).startingReps,
       kg: weights[exercise.id] ?? startingWeight(exercise),
-    };
+    });
 
   const completeSet = (exercise: Exercise, setIndex: number) => {
     const target = targetFor(exercise, setIndex);

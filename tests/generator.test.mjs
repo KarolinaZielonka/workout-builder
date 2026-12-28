@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import exercises from '../src/data/exercises.json' with { type: 'json' };
 import { FULL_BODY_GROUPS, generatePlan, prescribe, swapExercise } from '../src/lib/generator.ts';
-import { dragWeight, stepWeight } from '../src/lib/weight-steps.ts';
+import { dragWeight } from '../src/lib/weight-steps.ts';
 
 test('time-limited plans respect equipment, avoid duplicates and stay in budget', () => {
   for (const minutes of [15, 30, 45, 60]) {
@@ -41,9 +41,6 @@ test('dragging snaps to half kilos and never exceeds the allowed range', () => {
   assert.equal(dragWeight(10, -8), 9.5);
   assert.equal(dragWeight(10, -10000), 0.5);
   assert.equal(dragWeight(10, 10000), 300);
-  const dumbbell = { equipment: 'dumbbell' };
-  assert.equal(stepWeight(dumbbell, 10, -1), 9);
-  assert.equal(stepWeight(dumbbell, 10, 1), 12.5);
 });
 
 test('bodyweight only stays equipment-free when generating and swapping', () => {

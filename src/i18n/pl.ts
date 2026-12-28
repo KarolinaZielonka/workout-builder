@@ -149,6 +149,7 @@ export const pl: Translations = {
     pickHint: 'Wybierz do trzech partii ciała.',
     equipment: 'Sprzęt',
     all: 'Wszystko',
+    selectOnly: 'Wybierz tylko tę opcję',
     selectEquipment: 'Wybierz sprzęt',
     unavailable: (groups) =>
       `Brak ćwiczeń dla wybranych partii (${groups}). Dodaj sprzęt lub ciężar ciała.`,
@@ -260,6 +261,9 @@ export const pl: Translations = {
     aim: (target, unit) => `Celuj w ${target}${unit === 'seconds' ? '' : ' powtórzeń'}.`,
   },
   weight: {
+    unit: 'kg',
+    edit: 'Zmień ciężar',
+    range: 'Wpisz od 0,5 do 300 kg, maksymalnie dwa miejsca po przecinku.',
     label: 'Ciężar',
     forExercise: (name) => `Ciężar, ${name}`,
     value: kilograms,

@@ -197,7 +197,7 @@ function SetControls({ exercise, session, index }: SetProps) {
           <RepsRow
             exercise={exercise}
             compact
-            recorded={{ reps, onChange: (value) => planSet(exercise.id, index, value, kg) }}
+            recorded={{ reps, onChange: (value) => planSet(exercise.id, index, value) }}
           />
           {kg !== undefined && (
             <WeightRow
@@ -222,7 +222,7 @@ function EditSelection({
   const recorded = sets[index];
   const current = sets.indexOf(null);
   const target = session.targetFor(exercise, index);
-  const save = recorded === null ? session.planSet : session.editSet;
+
   const remove = () => {
     session.removeSet(exercise.id, index);
     close();
@@ -237,9 +237,13 @@ function EditSelection({
           : undefined
       }
       reps={recorded ?? target.reps}
-      kg={session.kgBySet[exercise.id]?.[index] ?? target.kg}
+      kg={target.kg}
       onSave={(reps, kg) => {
-        save(exercise.id, index, reps, kg);
+        if (recorded === null) {
+          session.planSet(exercise.id, index, reps, kg === target.kg ? undefined : kg);
+        } else {
+          session.editSet(exercise.id, index, reps, kg);
+        }
         close();
       }}
       onRemove={recorded === null ? undefined : remove}

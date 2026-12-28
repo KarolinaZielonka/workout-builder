@@ -1,16 +1,27 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { type ComponentRef, useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { PrimaryButton } from '@/components/primary-button';
 import { RoundButton } from '@/components/round-button';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import type { Exercise } from '@/data/exercises';
 import { useAccent } from '@/lib/accent';
 import { useLanguage } from '@/lib/language';
-import { dragWeight, startingWeight, stepWeight } from '@/lib/weight-steps';
+import { dragWeight, parseWeight, startingWeight, stepWeight } from '@/lib/weight-steps';
 import { useWeights } from '@/lib/weights';
 
 export function WeightRow({
@@ -26,6 +37,7 @@ export function WeightRow({
   const { accent } = useAccent();
   const { saved, save } = useWeights();
   const [draggedKg, setDraggedKg] = useState<number | null>(null);
+  const [editing, setEditing] = useState(false);
   const start = startingWeight(exercise);
   const savedKg = saved[exercise.id];
   const change = (next: number) => (recorded ? recorded.onChange(next) : save(exercise.id, next));
@@ -57,8 +69,8 @@ export function WeightRow({
   if (start === undefined) return null;
 
   const shownKg = draggedKg ?? kg;
-  const lower = stepWeight(exercise, kg, -1);
-  const higher = stepWeight(exercise, kg, 1);
+  const lower = stepWeight(kg, -1);
+  const higher = stepWeight(kg, 1);
   const perDumbbell = exercise.equipment === 'dumbbell' ? ` ${t.weight.perDumbbell}` : '';
 
   return (
@@ -84,16 +96,23 @@ export function WeightRow({
             onPress={() => change(lower)}
           />
           <GestureDetector gesture={pan} touchAction="pan-y">
-            <View style={styles.value}>
-              <Ionicons name="chevron-back" size={14} color={Colors.textDim} />
-              <View style={styles.amount}>
-                <Text style={[styles.number, draggedKg !== null && { color: accent }]}>
-                  {t.decimal(shownKg)}
-                </Text>
-                <Text style={styles.unit}>kg</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={14} color={Colors.textDim} />
-            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                t.weight.edit + ', ' + t.weight.forExercise(t.exerciseName(exercise))
+              }
+              accessibilityValue={{ text: t.weight.value(kg) }}
+              onPress={() => setEditing(true)}
+              style={[styles.value, { borderColor: accent }]}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[styles.number, draggedKg !== null && { color: accent }]}>
+                {t.decimal(shownKg)}
+              </Text>
+              <Text style={styles.unit}>{t.weight.unit}</Text>
+              <Ionicons name="pencil" size={14} color={accent} />
+            </Pressable>
           </GestureDetector>
           <RoundButton
             symbol="+"
@@ -103,6 +122,16 @@ export function WeightRow({
           />
         </View>
       </View>
+      {editing && (
+        <WeightInput
+          kg={kg}
+          onCancel={() => setEditing(false)}
+          onSave={(value) => {
+            change(value);
+            setEditing(false);
+          }}
+        />
+      )}
       {!compact && (
         <Text style={styles.caption}>
           {savedKg === undefined ? t.weight.suggested : t.weight.saved}
@@ -113,7 +142,97 @@ export function WeightRow({
   );
 }
 
+function WeightInput({
+  kg,
+  onSave,
+  onCancel,
+}: {
+  kg: number;
+  onSave: (value: number) => void;
+  onCancel: () => void;
+}) {
+  const { t } = useLanguage();
+  const { accent } = useAccent();
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const [draft, setDraft] = useState(() => t.decimal(kg));
+  const value = parseWeight(draft);
+  const submit = () => {
+    if (value !== undefined) onSave(value);
+  };
+
+  return (
+    <Modal
+      transparent
+      animationType="fade"
+      onShow={() => input.current?.focus()}
+      onRequestClose={onCancel}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.overlay}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.center}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.workout.cancel}
+            onPress={onCancel}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.dialog}>
+            <Text accessibilityRole="header" style={styles.title}>
+              {t.weight.edit}
+            </Text>
+            <TextInput
+              ref={input}
+              autoFocus={Platform.OS === 'web'}
+              selectTextOnFocus
+              inputMode="decimal"
+              returnKeyType="done"
+              accessibilityLabel={t.weight.label + ' ' + t.weight.unit}
+              accessibilityHint={t.weight.range}
+              value={draft}
+              onChangeText={setDraft}
+              onSubmitEditing={submit}
+              selectionColor={accent}
+              style={[styles.input, { borderColor: value === undefined ? Colors.danger : accent }]}
+            />
+            <Text style={styles.caption}>{t.weight.range}</Text>
+            <PrimaryButton label={t.done} onPress={submit} disabled={value === undefined} />
+            <Pressable accessibilityRole="button" onPress={onCancel} style={styles.cancel}>
+              <Text style={styles.cancelText}>{t.workout.cancel}</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
 const styles = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: Colors.scrim },
+  center: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.md },
+  dialog: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: Colors.card,
+    padding: Spacing.lg,
+    gap: Spacing.md,
+    borderRadius: Radius.card,
+  },
+  title: { ...Typography.heading, color: Colors.text },
+  input: {
+    alignSelf: 'center',
+    width: 156,
+    maxWidth: '100%',
+    ...Typography.metric,
+    color: Colors.text,
+    textAlign: 'center',
+    backgroundColor: Colors.cardRaised,
+    borderRadius: Radius.inset,
+    borderWidth: 1,
+    padding: Spacing.sm,
+    minHeight: 56,
+  },
+  cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  cancelText: { ...Typography.body, color: Colors.text },
   container: {
     marginTop: Spacing.md,
     paddingTop: Spacing.md,
@@ -147,19 +266,21 @@ const styles = StyleSheet.create({
   value: {
     flexGrow: 1,
     flexBasis: 104,
+    maxWidth: 120,
+    paddingHorizontal: Spacing.xs,
     flexShrink: 1,
     minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-  },
-  amount: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
+    gap: Spacing.xs,
+    marginHorizontal: Spacing.xs,
+    backgroundColor: Colors.cardRaised,
+    borderRadius: Radius.inset,
+    borderWidth: 1,
   },
   number: {
+    flexShrink: 1,
     color: Colors.text,
     fontSize: 21,
     fontWeight: '700',

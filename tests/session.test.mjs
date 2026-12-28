@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { sessionReducer as reduce } from '../src/lib/session-reducer.ts';
+import { resolveTarget, sessionReducer as reduce } from '../src/lib/session-reducer.ts';
 
 const target = { exerciseId: 'press', setIndex: 0 };
 const complete = { type: 'complete', ...target, reps: 9, kg: 6, restEndsAt: 90000 };
@@ -101,4 +101,47 @@ test('hold expiry waits for confirmation and can be cancelled without a result',
   assert.deepEqual(confirmed.repsBySet.press, [30]);
   assert.equal(confirmed.hold, undefined);
   assert.equal(confirmed.rest.endsAt, complete.restEndsAt);
+});
+
+test('first weight follows edits across resume, except for completed and overridden sets', () => {
+  const initial = {
+    ...start(),
+    sets: 4,
+    repsBySet: { press: Array(4).fill(null), row: Array(4).fill(null) },
+  };
+  const defaults = { reps: 10, kg: 5 };
+  const read = (state, index) => resolveTarget(state, 'press', index, defaults);
+  const plan = { type: 'plan', ...target, reps: 10 };
+  const third = reduce(initial, { ...plan, setIndex: 2, kg: 15 });
+  const repsOnly = reduce(third, { ...plan, setIndex: 1, reps: 8 });
+  const first = reduce(repsOnly, { ...plan, kg: 20 });
+  const resumed = JSON.parse(JSON.stringify(first));
+  assert.deepEqual(resumed.repsBySet, initial.repsBySet);
+  assert.deepEqual(read(resumed, 1), { reps: 8, kg: 20 });
+  assert.equal(read(resumed, 2).kg, 15);
+  assert.equal(read(resumed, 3).kg, 20);
+  assert.deepEqual(resolveTarget(resumed, 'row', 1, defaults), defaults);
+
+  const logged = reduce(resumed, { ...complete, kg: 20 });
+  const second = reduce(logged, { ...complete, setIndex: 1, kg: 20, reps: 8 });
+  const corrected = reduce(second, { type: 'edit', ...target, reps: 9, kg: 22 });
+  assert.deepEqual(
+    [0, 1, 2, 3].map((i) => read(corrected, i).kg),
+    [22, 20, 15, 22],
+  );
+  assert.deepEqual(corrected.kgBySet.press, [22, 20, null, null]);
+});
+
+test('reps changes preserve explicit weights even when they match the first set', () => {
+  const plan = { type: 'plan', ...target, reps: 10 };
+  const first = reduce(
+    { ...start(), repsBySet: { press: [null, null] }, sets: 2 },
+    { ...plan, kg: 20 },
+  );
+  const custom = reduce(first, { ...plan, setIndex: 1, kg: 17.25 });
+  const matched = reduce(custom, { ...plan, kg: 17.25 });
+  const changed = reduce(matched, { ...plan, setIndex: 1, reps: 7 });
+  const final = reduce(changed, { ...plan, kg: 25 });
+  assert.deepEqual(resolveTarget(final, 'press', 1, { reps: 8 }), { reps: 7, kg: 17.25 });
+  assert.equal(resolveTarget(start(), 'row', 0, { reps: 8 }).kg, undefined);
 });

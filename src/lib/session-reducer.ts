@@ -15,6 +15,22 @@ export type SessionAction =
   | { type: 'endRest' }
   | { type: 'pause' | 'resume'; now: number };
 
+// Only explicit weights belong in targets. Resolve the rest when reading so
+// later changes to set 1 also reach sets with a reps-only plan.
+export function resolveTarget(
+  state: SessionSnapshot | undefined,
+  id: string,
+  index: number,
+  defaults: { reps: number; kg?: number },
+) {
+  const plans = state?.targets?.[id];
+  const firstKg = state?.kgBySet?.[id]?.[0] ?? plans?.[0]?.kg;
+  return {
+    reps: plans?.[index]?.reps ?? defaults.reps,
+    kg: state?.kgBySet?.[id]?.[index] ?? plans?.[index]?.kg ?? firstKg ?? defaults.kg,
+  };
+}
+
 function record(state: SessionSnapshot, target: Target, reps: number | null, kg?: number) {
   const { exerciseId, setIndex } = target;
   const sets = state.repsBySet[exerciseId];
@@ -115,7 +131,10 @@ export function sessionReducer(
         ...state,
         targets: {
           ...state.targets,
-          [exerciseId]: { ...state.targets?.[exerciseId], [setIndex]: { reps, kg } },
+          [exerciseId]: {
+            ...state.targets?.[exerciseId],
+            [setIndex]: { reps, kg: kg ?? state.targets?.[exerciseId]?.[setIndex]?.kg },
+          },
         },
       };
     }

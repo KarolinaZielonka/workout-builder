@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BodyMap } from '@/components/body-map';
@@ -18,6 +18,7 @@ import {
 } from '@/data/exercises';
 import { useAccent } from '@/lib/accent';
 import { equipmentIssue } from '@/lib/equipment';
+import { type EquipmentTap, tapEquipment } from '@/lib/equipment-selection';
 import { useFigure } from '@/lib/figure';
 import {
   DEFAULT_EXERCISES,
@@ -144,6 +145,7 @@ export default function BuildScreen() {
           onChange={setLocation}
         />
         <EquipmentPicker
+          key={location}
           location={location}
           equipment={equipment}
           onChange={(items) => setEquipmentByLocation({ ...equipmentByLocation, [location]: items })}
@@ -241,9 +243,19 @@ function EquipmentPicker({
   equipmentHint?: string;
 }) {
   const { t } = useLanguage();
+  const lastTap = useRef<EquipmentTap | null>(null);
   const options = location === 'home' ? HOME_EQUIPMENT : ALL_EQUIPMENT;
   const selected = new Set(equipment);
   const allSelected = selected.size === options.length;
+  const select = (items: EquipmentClass[]) => {
+    lastTap.current = null;
+    onChange(items);
+  };
+  const toggle = (id: EquipmentClass, at: number) => {
+    const result = tapEquipment(equipment, lastTap.current, { id, at });
+    lastTap.current = result.lastTap;
+    onChange(result.selection);
+  };
   return (
     <>
       <Text style={styles.sectionLabel}>{t.build.equipment}</Text>
@@ -251,7 +263,7 @@ function EquipmentPicker({
         <EquipmentChip
           label={t.build.all}
           checked={allSelected}
-          onPress={() => onChange(allSelected ? [] : options)}
+          onPress={() => select(allSelected ? [] : options)}
         />
         {options.map((id) => {
           const checked = selected.has(id);
@@ -260,9 +272,8 @@ function EquipmentPicker({
               key={id}
               label={t.equipmentOption[id]}
               checked={checked}
-              onPress={() =>
-                onChange(checked ? equipment.filter((item) => item !== id) : [...equipment, id])
-              }
+              onPress={(at) => toggle(id, at)}
+              onSelectOnly={() => select([id])}
             />
           );
         })}
@@ -278,17 +289,26 @@ function EquipmentChip({
   label,
   checked,
   onPress,
+  onSelectOnly,
 }: {
   label: string;
   checked: boolean;
-  onPress: () => void;
+  onPress: (at: number) => void;
+  onSelectOnly?: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       accessibilityLabel={label}
-      onPress={onPress}
+      accessibilityActions={
+        onSelectOnly ? [{ name: 'selectOnly', label: t.build.selectOnly }] : undefined
+      }
+      onAccessibilityAction={({ nativeEvent }) => {
+        if (nativeEvent.actionName === 'selectOnly') onSelectOnly?.();
+      }}
+      onPress={(event) => onPress(event.timeStamp)}
       style={[styles.equipmentChip, checked && styles.equipmentChipChecked]}>
       <Text style={[styles.equipmentLabel, checked && styles.equipmentLabelChecked]}>{label}</Text>
     </Pressable>
@@ -362,6 +382,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   equipmentChip: {
+    touchAction: 'manipulation',
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: Spacing.md,
