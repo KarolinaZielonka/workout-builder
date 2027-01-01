@@ -249,6 +249,11 @@ export const pl: Translations = {
     helpingMuscles: 'Mięśnie pomocnicze',
     howTo: 'Jak wykonać',
     howToLabel: (name) => `${name}. Jak wykonać.`,
+    illustration: {
+      start: 'Początek',
+      end: 'Koniec',
+      credit: 'Ilustracje: Everkinetic, CC BY-SA 4.0',
+    },
     instructionsNote: 'Instrukcje są na razie dostępne tylko po angielsku.',
   },
   reps: {

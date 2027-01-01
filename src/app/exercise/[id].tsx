@@ -3,7 +3,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BodyMap } from '@/components/body-map';
+import { ExerciseIllustrationCard } from '@/components/exercise-illustration';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { getExerciseIllustration } from '@/data/exercise-illustrations';
 import { getExercise } from '@/data/exercises';
 import { useAccent } from '@/lib/accent';
 import { useFigure } from '@/lib/figure';
@@ -32,6 +34,7 @@ export default function ExerciseScreen() {
     Number.isInteger(plannedSets) && plannedSets > 0 ? plannedSets : DEFAULT_SETS,
   );
   const name = t.exerciseName(exercise);
+  const illustration = getExerciseIllustration(exercise.id);
 
   return (
     <ScrollView
@@ -47,6 +50,14 @@ export default function ExerciseScreen() {
         <Stat value={target} label={t.exercise.targetLabel(exercise.unit)} />
         <Stat value={`${restSeconds} s`} label={t.exercise.rest} />
       </View>
+
+      {illustration !== undefined && (
+        <ExerciseIllustrationCard
+          illustration={illustration}
+          name={name}
+          labels={t.exercise.illustration}
+        />
+      )}
 
       <View style={styles.card}>
         <BodyMap

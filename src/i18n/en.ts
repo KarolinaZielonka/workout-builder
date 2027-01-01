@@ -216,6 +216,11 @@ export const en = {
     helpingMuscles: 'Helping muscles',
     howTo: 'How to do it',
     howToLabel: (name: string) => `${name}. How to do it.`,
+    illustration: {
+      start: 'Start',
+      end: 'End',
+      credit: 'Illustrations: Everkinetic, CC BY-SA 4.0',
+    },
     instructionsNote: '',
   },
   reps: {
