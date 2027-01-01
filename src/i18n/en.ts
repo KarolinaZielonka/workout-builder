@@ -1,5 +1,6 @@
 import type { AccentId } from '@/constants/theme';
 import type { EquipmentClass, GroupId } from '@/data/exercises';
+import type { StretchId } from '@/data/stretches';
 
 type Named = { id: string; name: string };
 type Unit = 'reps' | 'seconds';
@@ -245,6 +246,58 @@ export const en = {
     suggested: 'Suggested starting point. Adjust to what feels right.',
     saved: 'Saved for next time.',
     perDumbbell: 'Per dumbbell.',
+  },
+  stretch: {
+    start: (minutes: number) => `Stretch · about ${minutes} min`,
+    skipToDone: 'Skip stretching',
+    position: (step: number, total: number) => `Stretch ${step} of ${total}`,
+    sides: ['First side', 'Other side'],
+    next: 'Next stretch',
+    end: 'End stretching',
+    finished: 'Stretching done',
+    finishedHint: 'Nice work. Your workout is saved.',
+    names: {
+      butterfly: 'Butterfly stretch',
+      cobra: 'Cobra',
+      'kneeling-hip-flexor': 'Kneeling hip flexor stretch',
+      'cross-body-shoulder': 'Cross-body shoulder stretch',
+      'overhead-triceps': 'Overhead triceps stretch',
+      'standing-quad': 'Standing quad stretch',
+      'seated-figure-four': 'Seated figure-four stretch',
+      'childs-pose': 'Child’s pose',
+      'seated-hamstring': 'Seated hamstring stretch',
+      'standing-calf': 'Standing calf stretch',
+      'standing-chest': 'Standing chest stretch',
+      'standing-side-bend': 'Standing side bend',
+      'wrist-flexor': 'Wrist flexor stretch',
+      'seated-spinal-twist': 'Seated spinal twist',
+      'knee-to-chest': 'Knee-to-chest stretch',
+      'neck-side': 'Neck side stretch',
+      'overhead-reach': 'Overhead reach',
+      'wrist-extensor': 'Wrist extensor stretch',
+      'double-knee-to-chest': 'Double knee-to-chest',
+    } satisfies Record<StretchId, string>,
+    cues: {
+      butterfly: 'Sit tall with the soles of your feet together and let your knees drop out to the sides.',
+      cobra: 'Lie face down, press through your hands and lift your chest, keeping your hips on the floor.',
+      'kneeling-hip-flexor': 'Kneel on one knee and ease your hips forward, keeping your torso upright.',
+      'cross-body-shoulder': 'Bring one arm across your chest and draw it in with the other hand.',
+      'overhead-triceps': 'Reach one hand down between your shoulder blades and gently press the elbow with the other hand.',
+      'standing-quad': 'Stand tall, hold one ankle and draw the heel towards your glutes with your knees together.',
+      'seated-figure-four': 'Sit with one ankle across the opposite thigh and lift your chest towards your shin.',
+      'childs-pose': 'Kneel, sit back towards your heels and reach both arms forward along the floor.',
+      'seated-hamstring': 'Sit with one leg straight and the other foot against your inner thigh, then reach towards your toes.',
+      'standing-calf': 'Lean into a wall with one leg back, knee straight and heel pressed into the floor.',
+      'standing-chest': 'Clasp your hands behind your back, straighten your arms and lift your chest.',
+      'standing-side-bend': 'Reach one arm overhead and bend to the opposite side without leaning forward.',
+      'wrist-flexor': 'Hold one arm out with the palm facing away and gently draw the fingers back.',
+      'seated-spinal-twist': 'Sit with one knee raised, place the opposite elbow outside it and turn your chest to that side.',
+      'knee-to-chest': 'Lie on your back and draw one knee towards your chest, keeping the other leg long.',
+      'neck-side': 'Tilt your head towards one shoulder and rest your hand on it, keeping both shoulders down.',
+      'overhead-reach': 'Clasp your hands and reach straight up, keeping your ribs down.',
+      'wrist-extensor': 'Hold one arm out with the fingers pointing down and gently press the back of the hand.',
+      'double-knee-to-chest': 'Lie on your back and draw both knees towards your chest.',
+    } satisfies Record<StretchId, string>,
   },
   alert: {
     timing:

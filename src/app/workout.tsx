@@ -91,7 +91,11 @@ function WorkoutContent() {
     return (
       <View style={styles.screen}>
         <Stack.Screen options={{ headerTitle: '', headerBackVisible: false }} />
-        <WorkoutSummary record={record} onDone={() => router.dismissTo('/')} />
+        <WorkoutSummary
+          record={record}
+          onDone={() => router.dismissTo('/')}
+          onStretch={() => router.push({ pathname: '/stretch/[id]', params: { id: record.id } })}
+        />
         <Celebration />
       </View>
     );

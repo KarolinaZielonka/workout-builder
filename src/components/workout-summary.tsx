@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Slug } from 'react-native-body-highlighter';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
@@ -19,11 +19,14 @@ import {
 } from '@/lib/format';
 import { useHistory, type SavedWorkout } from '@/lib/history';
 import { useLanguage } from '@/lib/language';
+import { routineFor } from '@/lib/stretch-routine';
+import { routineMinutes } from '@/lib/stretching';
 import { useCountUp } from '@/lib/use-count-up';
 
 type Props = {
   record: SavedWorkout;
   onDone: () => void;
+  onStretch?: () => void;
   animate?: boolean;
 };
 
@@ -33,7 +36,7 @@ const ROW_MS = 280;
 const ROW_STAGGER_MS = 70;
 const ROWS_DELAY_MS = 450;
 
-export function WorkoutSummary({ record, onDone, animate = true }: Props) {
+export function WorkoutSummary({ record, onDone, onStretch, animate = true }: Props) {
   const { figure } = useFigure();
   const { t } = useLanguage();
   const { setEffort } = useHistory();
@@ -56,6 +59,7 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
   const setsPlanned = rows.reduce((total, row) => total + row.setsPlanned, 0);
   const shownMinutes = useCountUp(minutes, animate);
   const shownSets = useCountUp(setsDone, animate);
+  const stretchSteps = onStretch ? routineFor(record) : [];
 
   return (
     <View style={styles.screen}>
@@ -129,7 +133,22 @@ export function WorkoutSummary({ record, onDone, animate = true }: Props) {
       </ScrollView>
 
       <ScreenFooter>
-        <PrimaryButton label={t.done} onPress={onDone} />
+        {onStretch && stretchSteps.length > 0 ? (
+          <>
+            <PrimaryButton
+              label={t.stretch.start(routineMinutes(stretchSteps))}
+              onPress={onStretch}
+            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={onDone}
+              style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
+              <Text style={styles.secondaryLabel}>{t.stretch.skipToDone}</Text>
+            </Pressable>
+          </>
+        ) : (
+          <PrimaryButton label={t.done} onPress={onDone} />
+        )}
       </ScreenFooter>
     </View>
   );
@@ -195,6 +214,19 @@ const styles = StyleSheet.create({
     color: Colors.text,
     fontSize: 16,
     fontWeight: '600',
+  },
+  secondary: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryLabel: {
+    color: Colors.text,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  pressed: {
+    opacity: 0.7,
   },
   rowDetail: {
     color: Colors.textDim,

@@ -57,6 +57,7 @@ export default function RootLayout() {
                           <Stack.Screen name="workout" options={{ title: '' }} />
                           <Stack.Screen name="exercise/[id]" options={{ title: '' }} />
                           <Stack.Screen name="summary/[id]" options={{ title: '' }} />
+                          <Stack.Screen name="stretch/[id]" options={{ title: '' }} />
                           <Stack.Screen
                             name="history"
                             options={

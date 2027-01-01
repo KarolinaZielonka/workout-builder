@@ -24,7 +24,8 @@
 
 ## More workout feedback — 28 December 2026
 
-- [ ] **Offer stretching after a workout.** Once the workout is saved, offer a short, skippable routine using stretches from Free Exercise DB for the areas trained.
+- [x] **Offer stretching after a workout.** Once the workout is saved, the summary offers a short, skippable routine for the areas trained: 19 stretches with our own drawings in both figures, 30 seconds each, in English and Polish.
+- [ ] Try the stretching routine on iOS, Android and web. Check that the drawings follow the chosen accent and figure, that pause and skip work, and that the timer survives leaving and returning to the app.
 - [ ] **Bring back exercise demonstrations.** Show the start and end positions alongside instructions and muscle diagrams. Source original or verified licensed photos or illustrations, check form and attribution, and bundle them for offline use. See [exercise demonstration research](#exercise-demonstration-research).
 
 ## Phase 2 — Make repeat workouts easier
